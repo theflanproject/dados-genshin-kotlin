@@ -31,42 +31,39 @@ private const val CLEAR_MS = 333L
 private const val GAP = 14f
 private const val CONTROLS_HEIGHT = 52f
 
-private data class PlacedDie(val die: Die, val center: Offset, val edge: Float) {
+internal data class PlacedDie(val die: Die, val center: Offset, val edge: Float) {
     val bounds get() = Rect(center.x - edge / 2, center.y - edge / 2,
         center.x + edge / 2, center.y + edge / 2)
 }
 
-private class Tray(val area: Rect, val zone: Zone, headerHeight: Float) {
+internal class Tray(val area: Rect, val zone: Zone, headerHeight: Float) {
     val viewport = Rect(area.left, (area.top + headerHeight).coerceAtMost(area.bottom), area.right, area.bottom)
-    private val edge = (area.width / 4.5f).coerceIn(48f, if (zone == Zone.ROLL) 76f else 62f)
-    private val pitch = edge + 8f
+    private val columns = if (zone == Zone.ROLL) 4 else 5
+    private val gap = minOf(8f, viewport.width / (columns * 4))
+    private val sideMargin = minOf(12f, viewport.width / 8)
+    private val edge = ((viewport.width - 2 * sideMargin - (columns - 1) * gap) / columns)
+        .coerceIn(0f, if (zone == Zone.ROLL) 76f else 62f)
+    private val pitch = edge + gap
+    private val verticalMargin = 8f
+
+    private fun gridHeight(count: Int): Float =
+        if (count == 0) 0f else ((count - 1) / columns) * pitch + edge
+
+    fun heightFor(count: Int): Float = gridHeight(count) + 2 * verticalMargin
 
     fun minimumScroll(count: Int): Float =
-        (viewport.height - ((count + 2) / 3) * pitch - 8f).coerceAtMost(0f)
+        if (count == 0) 0f else (viewport.height - heightFor(count)).coerceAtMost(0f)
 
     fun place(dice: List<Die>, scroll: Float): List<PlacedDie> {
         val group = dice.filter { it.zone == zone }
         val displacement = scroll.coerceIn(minimumScroll(group.size), 0f)
-        if (zone == Zone.ROLL && group.size <= 6 && viewport.height >= pitch * 2.5f) {
-            val spread = (area.width * .32f).coerceAtMost(pitch * 1.6f)
-            val center = viewport.center
-            val points = when (group.size) {
-                1 -> listOf(Offset(0f, -pitch))
-                2 -> listOf(Offset(-spread, 0f), Offset(spread, 0f))
-                else -> listOf(
-                    Offset(-spread, -pitch * .75f), Offset(0f, -pitch * 1.02f),
-                    Offset(spread, -pitch * .57f), Offset(-spread * .68f, pitch * .73f),
-                    Offset(spread * .62f, pitch * .91f), Offset(0f, 0f)
-                )
-            }
-            return group.mapIndexed { i, die -> PlacedDie(die, center + points[i], edge) }
-        }
-        val rows = (group.size + 2) / 3
-        val top = viewport.top + ((viewport.height - rows * pitch) / 2).coerceAtLeast(4f)
-        return group.mapIndexed { i, die ->
-            val items = minOf(3, group.size - (i / 3) * 3)
-            val x = area.center.x + (i % 3 - (items - 1) / 2f) * pitch
-            PlacedDie(die, Offset(x, top + pitch * (i / 3 + .5f) + displacement), edge)
+        val top = viewport.top + ((viewport.height - gridHeight(group.size)) / 2)
+            .coerceAtLeast(verticalMargin)
+        return group.mapIndexed { index, die ->
+            val row = index / columns
+            val items = minOf(columns, group.size - row * columns)
+            val x = viewport.center.x + (index % columns - (items - 1) / 2f) * pitch
+            PlacedDie(die, Offset(x, top + edge / 2 + row * pitch + displacement), edge)
         }
     }
 }
@@ -112,7 +109,10 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
         val trayBottom = (controlsTop - GAP).coerceAtLeast(0f)
         val stackedHeight = (trayBottom - GAP).coerceAtLeast(0f)
         val minimumTray = minOf(headerHeight + 60f, stackedHeight / 2)
-        val rollHeight = (stackedHeight * .70f).coerceIn(minimumTray, stackedHeight - minimumTray)
+        val reserveGrid = Tray(Rect(0f, 0f, width, stackedHeight), Zone.KEEP, headerHeight)
+        val reserveHeight = (headerHeight + reserveGrid.heightFor(8))
+            .coerceIn(minimumTray, stackedHeight - minimumTray)
+        val rollHeight = (stackedHeight * .70f).coerceIn(minimumTray, stackedHeight - reserveHeight)
         val split = (width - GAP) * .62f
         val rollArea = if (sideBySide) Rect(0f, 0f, split, trayBottom)
             else Rect(0f, 0f, width, rollHeight)
@@ -254,7 +254,7 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
                             onClick("Cambiar cara") { tap(die); true }
                             customActions = listOf(
                                 CustomAccessibilityAction(
-                                    if (isRoll) "Mover a reserva" else "Mover a tirada"
+                                    if (isRoll) "Mover a Reserva" else "Mover a Bolsa"
                                 ) { drop(die, if (isRoll) Zone.KEEP else Zone.ROLL); true },
                                 CustomAccessibilityAction("Borrar dado") { drop(die, null); true }
                             )

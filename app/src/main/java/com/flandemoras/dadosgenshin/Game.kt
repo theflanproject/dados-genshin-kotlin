@@ -9,7 +9,7 @@ enum class Face(val label: String) {
     fun next(): Face = entries[(ordinal + 1) % entries.size]
 }
 
-enum class Zone(val label: String) { ROLL("Tirada"), KEEP("Reserva") }
+enum class Zone(val label: String) { ROLL("Bolsa"), KEEP("Reserva") }
 
 data class Die(
     val id: Int,

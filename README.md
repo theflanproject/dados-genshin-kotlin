@@ -1,6 +1,6 @@
 # Dados Genshin · Observatorio de Teyvat
 
-Aplicación privada para Android escrita en Kotlin y Jetpack Compose. Esta revisión minimalista parte de la etiqueta `v0.1.1`. La versión `0.1.2` conserva el identificador `com.flandemoras.geniusdice.kotlinpreview`, requiere Android 8.0 o posterior y usa `versionCode = 3`.
+Aplicación privada para Android escrita en Kotlin y Jetpack Compose. Esta revisión minimalista parte de la etiqueta `v0.1.1`. La versión `0.1.3` conserva el identificador `com.flandemoras.geniusdice.kotlinpreview`, requiere Android 8.0 o posterior y usa `versionCode = 4`.
 
 ## Uso
 
