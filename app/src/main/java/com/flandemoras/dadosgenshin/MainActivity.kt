@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
 private enum class Section(val title: String, val destination: String, val icon: Int) {
     DICE("Dados", "Mesa de dados", R.drawable.control_dice),
     HARVEST("Cosecha", "Hora de la cosecha", R.drawable.control_food),
+    EFFECTS("Efectos", "Selector de efectos", R.drawable.control_book),
+    HAND("Mano", "Mano", R.drawable.control_reserve),
     REACTIONS("Reacciones", "Reacciones", R.drawable.control_book)
 }
 
@@ -61,23 +63,66 @@ private fun DiceApp() {
     val scope = rememberCoroutineScope()
     var section by rememberSaveable { mutableStateOf(Section.DICE) }
     var board by rememberSaveable(stateSaver = boardSaver) { mutableStateOf(Board()) }
-    val foodCatalog = remember(context) { loadFoods(context) }
-    var options by rememberSaveable { mutableStateOf(intArrayOf()) }
-    var selected by rememberSaveable { mutableIntStateOf(0) }
-    var confirmed by rememberSaveable { mutableIntStateOf(0) }
+    val catalog = remember(context) { loadEffects(context) }
+    val store = remember(context) { HandStore(context) }
+    var hand by remember { mutableStateOf(store.read()) }
+    var effectId by rememberSaveable { mutableIntStateOf(0) }
+    var inputs by rememberSaveable { mutableStateOf(EffectInputs()) }
+    var run by rememberSaveable { mutableStateOf<EffectRun?>(null) }
     var openCard by rememberSaveable { mutableIntStateOf(0) }
+    val snackbar = remember { SnackbarHostState() }
     val audio = remember(context) { DiceAudio(context) }
     DisposableEffect(audio) { onDispose { audio.close() } }
-    fun draw() {
-        options = drawFoods(foodCatalog).map(Food::id).toIntArray()
-        selected = 0
-        confirmed = 0
+
+    fun closeEffect() {
+        effectId = 0
+        run = null
+        if (section == Section.HARVEST) section = Section.EFFECTS
     }
+
+    fun openEffect(id: Int) {
+        val effect = catalog.effects.getValue(id)
+        effectId = id
+        inputs = EffectInputs(primary = if (effect.steps.first().selector in
+            listOf("oceanidSkill", "collectibles")) 1 else 0)
+        run = if (effect.needsSetup()) null else startEffect(effect, inputs)
+    }
+
+    fun saveHand(updated: List<HandCard>): Boolean {
+        if (store.write(updated)) {
+            hand = updated
+            return true
+        }
+        scope.launch { snackbar.showSnackbar("No se pudo guardar la Mano. Intenta de nuevo.") }
+        return false
+    }
+
+    fun confirmEffect(shown: EffectRun) {
+        if (run !== shown) return
+        if (shown.complete) {
+            closeEffect()
+            return
+        }
+        var next = shown.advance()
+        if (next === shown) return
+        while (next.current?.take == 0) next = next.advance()
+        val added = next.handCards()
+        when {
+            added.isNotEmpty() -> if (saveHand(mergeHand(hand, added))) {
+                closeEffect()
+                section = Section.HAND
+            }
+            shown.current?.take == 0 && next.complete -> closeEffect()
+            else -> run = next
+        }
+    }
+
     fun closeDrawer() { scope.launch { drawer.close() } }
-    BackHandler(openCard != 0 || drawer.isOpen || section != Section.DICE) {
+    BackHandler(openCard != 0 || drawer.isOpen || effectId != 0 || section != Section.DICE) {
         when {
             openCard != 0 -> openCard = 0
             drawer.isOpen -> closeDrawer()
+            effectId != 0 -> closeEffect()
             else -> section = Section.DICE
         }
     }
@@ -122,8 +167,9 @@ private fun DiceApp() {
                                                 androidx.compose.ui.graphics.Color(0xff383b66)
                                             ) else Panel, if (active) Lavender.copy(alpha = .65f) else Rim, 16)
                                             .selectable(active, role = Role.RadioButton, onClick = {
+                                                closeEffect()
                                                 section = item
-                                                if (item == Section.HARVEST && options.isEmpty()) draw()
+                                                if (item == Section.HARVEST) openEffect(332049)
                                                 closeDrawer()
                                             }).padding(horizontal = 14.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -146,25 +192,34 @@ private fun DiceApp() {
             Box(Modifier.fillMaxSize()) {
                 Starfield()
                 Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    val food = foodCatalog.firstOrNull { it.id == openCard }
-                    if (food != null) {
-                        ObservatoryHeader("Carta", close = true) { openCard = 0 }
-                        CardViewer(food)
+                    val effect = catalog.effects[effectId]
+                    val activeRun = run
+                    if (effect != null) {
+                        if (activeRun == null) {
+                            EffectSetup(effect, catalog, inputs, { inputs = it },
+                                { if (run == null) run = startEffect(effect, inputs) }, ::closeEffect)
+                        } else {
+                            EffectResolution(effect, activeRun, catalog,
+                                { run = run?.toggle(it) }, { confirmEffect(activeRun) }, ::closeEffect)
+                        }
                     } else {
-                        ObservatoryHeader(section.title) { scope.launch { drawer.open() } }
+                        ObservatoryHeader(section.title, trailing = if (section == Section.HAND) {
+                            { Control(R.drawable.control_book, "Abrir selector de efectos", { section = Section.EFFECTS }) }
+                        } else null) { scope.launch { drawer.open() } }
                         when (section) {
                             Section.DICE -> DiceScreen(board, { board = it }, audio)
-                            Section.HARVEST -> HarvestScreen(
-                                options.asSequence().mapNotNull { id -> foodCatalog.firstOrNull { it.id == id } }.toList(),
-                                selected, confirmed, ::draw,
-                                onSelect = { selected = it; confirmed = 0 },
-                                onConfirm = { confirmed = selected },
-                                onOpen = { openCard = it }
-                            )
+                            Section.EFFECTS, Section.HARVEST -> EffectList(catalog) {
+                                if (effectId == 0) openEffect(it)
+                            }
+                            Section.HAND -> HandScreen(hand, catalog, { openCard = it }) { item ->
+                                if (item in hand) saveHand(hand.filterNot { it.instance == item.instance })
+                            }
                             Section.REACTIONS -> ReactionsScreen()
                         }
                     }
                 }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                catalog.cards[openCard]?.let { HandCardDialog(it) { openCard = 0 } }
             }
         }
     }

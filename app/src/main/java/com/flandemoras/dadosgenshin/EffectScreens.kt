@@ -1,0 +1,338 @@
+package com.flandemoras.dadosgenshin
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlin.math.roundToInt
+
+@Composable
+internal fun EffectList(catalog: EffectCatalog, onEffect: (Int) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val visible = catalog.effects.values.filter { effect ->
+        val card = catalog.cards.getValue(effect.id)
+        matchesTitle(query, effect.title, card.name, card.english)
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            label = { Text("Buscar efecto") }, singleLine = true)
+        if (visible.isEmpty()) Text("Sin coincidencias", color = Muted)
+        LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.weight(1f),
+            contentPadding = PaddingValues(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(visible, key = { it.id }) { effect ->
+                EffectTile(catalog.cards.getValue(effect.id), effect.title,
+                    Modifier.clickable(role = Role.Button) { onEffect(effect.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardImage(path: String, description: String?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val image = remember(context, path) {
+        context.assets.open("selector/$path").use { BitmapFactory.decodeStream(it).asImageBitmap() }
+    }
+    Image(image, description, modifier)
+}
+
+@Composable
+private fun EffectTile(card: EffectCard, title: String = card.name, modifier: Modifier = Modifier,
+                       selected: Boolean = false) {
+    Column(modifier.clip(RoundedCornerShape(12.dp))
+        .framed(if (selected) SolidColor(Color(0xff42446e)) else Panel, if (selected) Gold else Rim, 12)
+        .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        CardImage(card.art, null, Modifier.fillMaxWidth().aspectRatio(.88f))
+        Text(title, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+internal fun EffectSetup(
+    effect: CardEffect, catalog: EffectCatalog, inputs: EffectInputs, onInputs: (EffectInputs) -> Unit,
+    onStart: () -> Unit, onClose: () -> Unit
+) {
+    val step = effect.steps.first()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EffectHeading(effect.title, onClose)
+        effect.note?.let { Text(it) }
+        effect.steps.forEachIndexed { index, option ->
+            option.condition?.let { condition ->
+                EffectCheck(condition, index in inputs.criteria) {
+                    onInputs(inputs.copy(criteria = inputs.criteria.toggle(index)))
+                }
+            }
+        }
+        if (step.preferAbsent) {
+            step.pool.forEach { id ->
+                EffectCheck(catalog.cards.getValue(id).name, id in inputs.present) {
+                    onInputs(inputs.copy(present = inputs.present.toggle(id)))
+                }
+            }
+        }
+        when (step.selector) {
+            "supportSlots" -> {
+                NumberChoice("Huecos propios", inputs.primary, (0..4).map(Int::toString)) {
+                    onInputs(inputs.copy(primary = it))
+                }
+                NumberChoice("Huecos del rival", inputs.rival, (0..4).map(Int::toString)) {
+                    onInputs(inputs.copy(rival = it))
+                }
+            }
+            "fungusExperience" -> NumberChoice("Experiencia de aventura", inputs.primary,
+                listOf("0–3", "4–7", "8–11", "12+")) { onInputs(inputs.copy(primary = it)) }
+            "collectibles" -> NumberChoice("Coleccionables", inputs.primary,
+                listOf("0", "1", "2")) { onInputs(inputs.copy(primary = it)) }
+            "oceanidSkill" -> NumberChoice("Imitaciones de la habilidad", inputs.primary - 1,
+                listOf("1", "2")) { onInputs(inputs.copy(primary = it + 1)) }
+        }
+        GoldButton(R.drawable.control_check, "Resolver", onStart, Modifier.fillMaxWidth())
+    }
+}
+
+private fun Set<Int>.toggle(value: Int) = if (value in this) this - value else this + value
+
+internal fun CardEffect.needsSetup() =
+    steps.any { it.condition != null || it.preferAbsent || it.selector != null }
+
+@Composable
+private fun EffectCheck(label: String, checked: Boolean, onChange: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .selectable(checked, role = Role.Checkbox, onClick = onChange),
+        verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(horizontal = 12.dp))
+        Text(label)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NumberChoice(label: String, current: Int, values: List<String>, onChange: (Int) -> Unit) {
+    Column {
+        Text(label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            values.forEachIndexed { index, value ->
+                FilterChip(index == current, { onChange(index) }, { Text(value) },
+                    modifier = Modifier.heightIn(min = 48.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EffectHeading(title: String, onClose: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Control(R.drawable.control_close, "Cerrar efecto", onClose)
+    }
+}
+
+@Composable
+internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: EffectCatalog,
+                              onToggle: (Int) -> Unit, onConfirm: () -> Unit, onClose: () -> Unit) {
+    val offer = run.current
+    val choosing = offer != null && offer.take > 0
+    val rows = when {
+        choosing -> listOf(EffectResult(offer.destination, offer.cards))
+        run.complete -> run.results
+        else -> run.offers.drop(run.index).map { EffectResult(it.destination, it.cards + it.additional) }
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        EffectHeading(effect.title, onClose)
+        LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (choosing) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Text(listOfNotNull(offer.label, "Elige ${offer.take}", offer.destination.title).joinToString(" · "),
+                        color = Gold)
+                }
+            }
+            rows.forEach { result ->
+                if (!choosing) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        Text(result.destination.title, color = Gold, modifier = Modifier.semantics { heading() })
+                    }
+                }
+                itemsIndexed(result.cards) { index, id ->
+                    val selected = choosing && index in run.selected
+                    EffectTile(catalog.cards.getValue(id), modifier = if (choosing) {
+                        Modifier.selectable(selected, role = Role.RadioButton) { onToggle(index) }
+                    } else Modifier, selected = selected)
+                }
+            }
+            if (choosing && offer.additional.isNotEmpty()) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Text("Invoca también a ${offer.additional.joinToString { catalog.cards.getValue(it).name }}.")
+                }
+            }
+            val notes = listOfNotNull(effect.note) + effect.steps.mapNotNull(EffectStep::note)
+            notes.forEach { note ->
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Text(note) }
+            }
+            if (rows.isEmpty() && notes.isEmpty()) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Text("Este efecto no genera cartas con las condiciones marcadas.")
+                }
+            }
+        }
+        val label = when {
+            choosing -> "Elegir"
+            run.complete -> "Listo"
+            rows.any { it.destination == Destination.HAND } -> "Añadir"
+            else -> "Listo"
+        }
+        GoldButton(R.drawable.control_check, label, onConfirm, Modifier.fillMaxWidth(),
+            enabled = !choosing || run.selected.size == offer.take)
+    }
+}
+
+private data class CardDrag(val card: EffectCard, val point: Offset)
+
+@Composable
+internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
+                        onOpen: (Int) -> Unit, onDiscard: (HandCard) -> Unit) {
+    var target by remember { mutableStateOf(Rect.Zero) }
+    var drag by remember { mutableStateOf<CardDrag?>(null) }
+    var surface by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val discard by rememberUpdatedState(onDiscard)
+    val ghostSize = 64.dp
+    val halfGhost = with(LocalDensity.current) { (ghostSize / 2).toPx() }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { surface = it }) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (hand.isEmpty()) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        Text("Las cartas obtenidas con efectos aparecen aquí.", color = Muted)
+                    }
+                }
+                items(hand, key = HandCard::instance) { item ->
+                    val card = catalog.cards.getValue(item.card)
+                    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                    EffectTile(card, modifier = Modifier
+                        .onGloballyPositioned { coordinates = it }
+                        .pointerInput(item.instance) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { point ->
+                                    coordinates?.takeIf { it.isAttached }?.let {
+                                        drag = CardDrag(card, it.localToRoot(point))
+                                    }
+                                },
+                                onDrag = { change, _ ->
+                                    coordinates?.takeIf { it.isAttached }?.let {
+                                        drag = CardDrag(card, it.localToRoot(change.position))
+                                    }
+                                    change.consume()
+                                },
+                                onDragCancel = { drag = null },
+                                onDragEnd = {
+                                    val dropped = drag?.point?.let(target::contains) == true
+                                    drag = null
+                                    if (dropped) discard(item)
+                                }
+                            )
+                        }
+                        .clickable(role = Role.Button) { onOpen(card.id) }
+                        .semantics {
+                            customActions = listOf(CustomAccessibilityAction("Descartar ${card.name}") {
+                                discard(item)
+                                true
+                            })
+                        })
+                }
+            }
+            val active = drag?.point?.let(target::contains) == true
+            Column(Modifier.fillMaxWidth().heightIn(min = 76.dp)
+                .onGloballyPositioned { target = it.boundsInRoot() }
+                .framed(SolidColor(if (active) Color(0xff703f53) else Color(0xff38283e)),
+                    if (active) Gold else Color(0xffaa7489), 14)
+                .semantics(mergeDescendants = true) {}.padding(10.dp),
+                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Descarte", color = Cream, style = MaterialTheme.typography.titleMedium)
+                Text("Mantén pulsada una carta y arrástrala aquí.", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        drag?.let { dragged ->
+            val origin = surface?.takeIf { it.isAttached }?.localToRoot(Offset.Zero) ?: Offset.Zero
+            CardImage(dragged.card.art, null, Modifier
+                .offset { IntOffset((dragged.point.x - origin.x - halfGhost).roundToInt(),
+                    (dragged.point.y - origin.y - halfGhost).roundToInt()) }
+                .size(ghostSize).graphicsLayer { alpha = .85f })
+        }
+    }
+}
+
+@Composable
+internal fun HandCardDialog(card: EffectCard, onClose: () -> Unit) {
+    val path = card.full ?: return
+    val context = LocalContext.current
+    val image = remember(context, path) {
+        context.assets.open("selector/$path").use { BitmapFactory.decodeStream(it).asImageBitmap() }
+    }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                onClickLabel = "Cerrar carta", onClick = onClose),
+            contentAlignment = Alignment.Center) {
+            val ratio = image.width.toFloat() / image.height
+            val width = minOf(maxWidth - 48.dp, (maxHeight - 48.dp) * ratio, 460.dp).coerceAtLeast(1.dp)
+            var scale by remember { mutableFloatStateOf(1f) }
+            var pan by remember { mutableStateOf(Offset.Zero) }
+            Box(Modifier.width(width).aspectRatio(ratio).clip(RoundedCornerShape(8.dp))
+                .background(Ink)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .pointerInput(card.id) {
+                    detectTransformGestures { _, delta, zoom, _ ->
+                        scale = (scale * zoom).coerceIn(1f, 3f)
+                        val x = size.width * (scale - 1f) / 2f
+                        val y = size.height * (scale - 1f) / 2f
+                        pan = Offset((pan.x + delta.x).coerceIn(-x, x), (pan.y + delta.y).coerceIn(-y, y))
+                    }
+                }) {
+                Image(image, card.name, Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = pan.x
+                    translationY = pan.y
+                })
+            }
+        }
+    }
+}

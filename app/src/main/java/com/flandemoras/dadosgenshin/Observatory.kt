@@ -193,7 +193,7 @@ internal fun GoldButton(
 }
 
 @Composable
-internal fun ObservatoryHeader(title: String, close: Boolean = false, onAction: () -> Unit) {
+internal fun ObservatoryHeader(title: String, close: Boolean = false, trailing: (@Composable () -> Unit)? = null, onAction: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp),
@@ -206,7 +206,7 @@ internal fun ObservatoryHeader(title: String, close: Boolean = false, onAction: 
                 onAction
             )
             Text(title, Modifier.weight(1f).semantics { heading() }, fontFamily = Serif, fontSize = 31.sp)
-            if (!close) Star()
+            if (trailing != null) trailing() else if (!close) Star()
         }
         HorizontalDivider(color = Rim)
     }
