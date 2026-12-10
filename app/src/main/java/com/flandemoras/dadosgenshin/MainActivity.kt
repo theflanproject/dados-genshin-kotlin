@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -42,6 +43,7 @@ private enum class Section(val title: String, val destination: String, val icon:
     EFFECTS("Efectos", "Selector de efectos", R.drawable.control_book),
     HAND("Mano", "Mano", R.drawable.control_reserve),
     REACTIONS("Reacciones", "Reacciones", R.drawable.control_book),
+    CARD_TYPES("Tipos de carta", "Tipos de carta", R.drawable.control_book),
     INFO("Información", "Información", R.drawable.control_info)
 }
 
@@ -60,6 +62,7 @@ private val boardSaver = listSaver<Board, Int>(
 private fun DiceApp() {
     val context = LocalContext.current
     val drawer = rememberDrawerState(DrawerValue.Closed)
+    val destinationState = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     var section by rememberSaveable { mutableStateOf(Section.DICE) }
     var board by rememberSaveable(stateSaver = boardSaver) { mutableStateOf(Board()) }
@@ -214,6 +217,7 @@ private fun DiceApp() {
                                 item in hand && saveHand(hand.filterNot { it.instance == item.instance })
                             }
                             Section.REACTIONS -> ReactionsScreen()
+                            Section.CARD_TYPES -> destinationState.SaveableStateProvider(section.name) { CardTypeScreen() }
                             Section.INFO -> InformationScreen()
                         }
                     }
