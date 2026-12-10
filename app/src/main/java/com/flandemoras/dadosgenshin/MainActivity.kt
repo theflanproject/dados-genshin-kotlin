@@ -2,39 +2,45 @@ package com.flandemoras.dadosgenshin
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xfff6ce81), onPrimary = Color(0xff3f2d0c),
-                background = Color(0xff1d1724), surface = Color(0xff282030),
-                surfaceVariant = Color(0xff3a3043), onSurface = Color(0xfff7edfa),
-                onSurfaceVariant = Color(0xffdfcfe7)
-            )) {
-                DiceApp()
-            }
-        }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        setContent { ObservatoryTheme { DiceApp() } }
     }
 }
 
-private enum class Section(val title: String) {
-    DICE("Dados"), HARVEST("Hora de la cosecha"), REACTIONS("Reacciones")
+private enum class Section(val title: String, val destination: String, val icon: Int) {
+    DICE("Dados", "Mesa de dados", R.drawable.control_dice),
+    HARVEST("Cosecha", "Hora de la cosecha", R.drawable.control_food),
+    REACTIONS("Reacciones", "Reacciones", R.drawable.control_book)
 }
 
 private val boardSaver = listSaver<Board, Int>(
@@ -48,7 +54,6 @@ private val boardSaver = listSaver<Board, Int>(
     }
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DiceApp() {
     val context = LocalContext.current
@@ -59,54 +64,106 @@ private fun DiceApp() {
     val foodCatalog = remember(context) { loadFoods(context) }
     var options by rememberSaveable { mutableStateOf(intArrayOf()) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
+    var confirmed by rememberSaveable { mutableIntStateOf(0) }
+    var openCard by rememberSaveable { mutableIntStateOf(0) }
     val audio = remember(context) { DiceAudio(context) }
     DisposableEffect(audio) { onDispose { audio.close() } }
-    BackHandler(drawer.isOpen || section != Section.DICE) {
-        if (drawer.isOpen) scope.launch { drawer.close() } else section = Section.DICE
+    fun draw() {
+        options = drawFoods(foodCatalog).map(Food::id).toIntArray()
+        selected = 0
+        confirmed = 0
+    }
+    fun closeDrawer() { scope.launch { drawer.close() } }
+    BackHandler(openCard != 0 || drawer.isOpen || section != Section.DICE) {
+        when {
+            openCard != 0 -> openCard = 0
+            drawer.isOpen -> closeDrawer()
+            else -> section = Section.DICE
+        }
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        gesturesEnabled = false,
-        drawerContent = {
-            ModalDrawerSheet {
-                Spacer(Modifier.height(16.dp))
-                for (item in Section.entries) {
-                    NavigationDrawerItem(
-                        label = { Text(item.title) },
-                        selected = item == section,
-                        onClick = {
-                            section = item
-                            scope.launch { drawer.close() }
-                        },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
+    val drawerWidth = (LocalConfiguration.current.screenWidthDp * .79f).dp.coerceAtMost(360.dp)
+    CompositionLocalProvider(LocalContentColor provides Cream) {
+        ModalNavigationDrawer(
+            drawerState = drawer,
+            gesturesEnabled = false,
+            drawerContent = {
+                ModalDrawerSheet(
+                    Modifier.width(drawerWidth),
+                    drawerContainerColor = Ink,
+                    drawerShape = androidx.compose.ui.graphics.RectangleShape,
+                    windowInsets = WindowInsets(0, 0, 0, 0)
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        Starfield()
+                        Column(
+                            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+                                .padding(horizontal = 22.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Control(R.drawable.control_close, "Cerrar menú", ::closeDrawer,
+                                Modifier.align(Alignment.End))
+                            Spacer(Modifier.height(14.dp))
+                            Dial(Modifier.size(132.dp).background(
+                                androidx.compose.ui.graphics.Brush.radialGradient(
+                                    listOf(Lavender.copy(alpha = .19f), androidx.compose.ui.graphics.Color.Transparent)
+                                )
+                            ), emblem = true)
+                            Text("Dados Genshin", fontFamily = Serif, fontSize = 29.sp)
+                            Spacer(Modifier.height(28.dp))
+                            HorizontalDivider(color = Rim)
+                            Spacer(Modifier.height(22.dp))
+                            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                for (item in Section.entries) {
+                                    val active = item == section
+                                    Row(
+                                        Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                                            .framed(if (active) androidx.compose.ui.graphics.SolidColor(
+                                                androidx.compose.ui.graphics.Color(0xff383b66)
+                                            ) else Panel, if (active) Lavender.copy(alpha = .65f) else Rim, 16)
+                                            .selectable(active, role = Role.RadioButton, onClick = {
+                                                section = item
+                                                if (item == Section.HARVEST && options.isEmpty()) draw()
+                                                closeDrawer()
+                                            }).padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Glyph(item.icon, Modifier.size(26.dp), if (active) Gold else Lavender)
+                                        Text(item.destination, Modifier.weight(1f), fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.labelLarge)
+                                        Glyph(R.drawable.control_chevron, Modifier.size(14.dp))
+                                    }
+                                }
+                            }
+                        }
+                        Star(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                            .padding(bottom = 24.dp).size(10.dp))
+                    }
                 }
             }
-        }
-    ) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(section.title) },
-                    navigationIcon = {
-                        TextButton(onClick = { scope.launch { drawer.open() } }) { Text("Menú") }
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Starfield()
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    val food = foodCatalog.firstOrNull { it.id == openCard }
+                    if (food != null) {
+                        ObservatoryHeader("Carta", close = true) { openCard = 0 }
+                        CardViewer(food)
+                    } else {
+                        ObservatoryHeader(section.title) { scope.launch { drawer.open() } }
+                        when (section) {
+                            Section.DICE -> DiceScreen(board, { board = it }, audio)
+                            Section.HARVEST -> HarvestScreen(
+                                options.asSequence().mapNotNull { id -> foodCatalog.firstOrNull { it.id == id } }.toList(),
+                                selected, confirmed, ::draw,
+                                onSelect = { selected = it; confirmed = 0 },
+                                onConfirm = { confirmed = selected },
+                                onOpen = { openCard = it }
+                            )
+                            Section.REACTIONS -> ReactionsScreen()
+                        }
                     }
-                )
-            }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                when (section) {
-                    Section.DICE -> DiceScreen(board, { board = it }, audio)
-                    Section.HARVEST -> HarvestScreen(
-                        options.map { id -> foodCatalog.first { it.id == id } }, selected,
-                        onDraw = {
-                            options = drawFoods(foodCatalog).map(Food::id).toIntArray()
-                            selected = 0
-                        },
-                        onSelect = { selected = it }
-                    )
-                    Section.REACTIONS -> ReactionsScreen()
                 }
             }
         }

@@ -1,9 +1,12 @@
 package com.flandemoras.dadosgenshin
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -13,70 +16,60 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.min
 
-private const val WIDTH = 1080f
-private const val HEIGHT = 2400f
-private const val DIE_SIZE = 235f
-private const val DRAG_DISTANCE = 10f
 private const val PREVIEW_MS = 167L
 private const val CLEAR_MS = 333L
-private const val SHAKE_MS = 200L
-private val rollButton = Rect(420f, 2080f, 651f, 2307f)
-private val addButton = Rect(748f, 2079f, 981f, 2310f)
-private val removeButton = Rect(96f, 2080f, 325f, 2308f)
+private const val GAP = 14f
+private const val CONTROLS_HEIGHT = 52f
 
-private fun Zone.dropArea() = when (this) {
-    Zone.ROLL -> Rect(90f, 220f, 970f, 1220f)
-    Zone.KEEP -> Rect(90f, 1460f, 970f, 2060f)
+private data class PlacedDie(val die: Die, val center: Offset, val edge: Float) {
+    val bounds get() = Rect(center.x - edge / 2, center.y - edge / 2,
+        center.x + edge / 2, center.y + edge / 2)
 }
 
-private fun Zone.viewport() = when (this) {
-    Zone.ROLL -> Rect(48f, 154f, 1032f, 1300f)
-    Zone.KEEP -> Rect(48f, 1380f, 1032f, 1984f)
-}
+private class Tray(val area: Rect, val zone: Zone, headerHeight: Float) {
+    val viewport = Rect(area.left, (area.top + headerHeight).coerceAtMost(area.bottom), area.right, area.bottom)
+    private val edge = (area.width / 4.5f).coerceIn(48f, if (zone == Zone.ROLL) 76f else 62f)
+    private val pitch = edge + 8f
 
-private fun Zone.minimumScroll(count: Int): Float {
-    val bottomAtTop = dropArea().top + (((count + 2) / 3) - 1) * 250f + DIE_SIZE / 2
-    return min(0f, viewport().bottom - bottomAtTop - 8f)
-}
+    fun minimumScroll(count: Int): Float =
+        (viewport.height - ((count + 2) / 3) * pitch - 8f).coerceAtMost(0f)
 
-private data class PlacedDie(val die: Die, val center: Offset) {
-    val bounds get() = Rect(center.x - DIE_SIZE / 2, center.y - DIE_SIZE / 2,
-        center.x + DIE_SIZE / 2, center.y + DIE_SIZE / 2)
-}
-
-private fun Zone.place(dice: List<Die>, scroll: Float): List<PlacedDie> {
-    val group = dice.filter { it.zone == this }
-    val area = dropArea()
-    val rows = (group.size + 2) / 3
-    val top = area.top + ((area.height - rows * 250f) / 2).coerceAtLeast(0f)
-    return group.mapIndexed { index, die ->
-        val row = index / 3
-        val items = min(3, group.size - row * 3)
-        val left = area.center.x - (items - 1) * 145f + (row % 2) * 43.5f
-        PlacedDie(die, Offset(left + index % 3 * 290f, top + row * 250f + scroll))
+    fun place(dice: List<Die>, scroll: Float): List<PlacedDie> {
+        val group = dice.filter { it.zone == zone }
+        val displacement = scroll.coerceIn(minimumScroll(group.size), 0f)
+        if (zone == Zone.ROLL && group.size <= 6 && viewport.height >= pitch * 2.5f) {
+            val spread = (area.width * .32f).coerceAtMost(pitch * 1.6f)
+            val center = viewport.center
+            val points = when (group.size) {
+                1 -> listOf(Offset(0f, -pitch))
+                2 -> listOf(Offset(-spread, 0f), Offset(spread, 0f))
+                else -> listOf(
+                    Offset(-spread, -pitch * .75f), Offset(0f, -pitch * 1.02f),
+                    Offset(spread, -pitch * .57f), Offset(-spread * .68f, pitch * .73f),
+                    Offset(spread * .62f, pitch * .91f), Offset(0f, 0f)
+                )
+            }
+            return group.mapIndexed { i, die -> PlacedDie(die, center + points[i], edge) }
+        }
+        val rows = (group.size + 2) / 3
+        val top = viewport.top + ((viewport.height - rows * pitch) / 2).coerceAtLeast(4f)
+        return group.mapIndexed { i, die ->
+            val items = minOf(3, group.size - (i / 3) * 3)
+            val x = area.center.x + (i % 3 - (items - 1) / 2f) * pitch
+            PlacedDie(die, Offset(x, top + pitch * (i / 3 + .5f) + displacement), edge)
+        }
     }
 }
-
-private val faceImages = mapOf(
-    Face.ANEMO to R.drawable.spr_die_anemo, Face.CRYO to R.drawable.spr_die_cryo,
-    Face.DENDRO to R.drawable.spr_die_dendro, Face.ELECTRO to R.drawable.spr_die_electro,
-    Face.GEO to R.drawable.spr_die_geo, Face.HYDRO to R.drawable.spr_die_hydro,
-    Face.PYRO to R.drawable.spr_die_pyro, Face.OMNI to R.drawable.spr_die_omni
-)
 
 @Composable
 fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
@@ -85,17 +78,17 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
     val scroll = remember { mutableStateMapOf(Zone.ROLL to 0f, Zone.KEEP to 0f) }
     var moving by remember { mutableStateOf<PlacedDie?>(null) }
     var preview by remember { mutableStateOf(false) }
-    var shaking by remember { mutableStateOf(false) }
+    var clearing by remember { mutableStateOf(false) }
 
-    fun remove(held: Boolean) {
-        update(current.remove(held))
-        audio.play(if (held) DiceSound.REMOVE else DiceSound.BUTTON)
+    fun remove(all: Boolean) {
+        update(current.remove(all))
+        audio.play(if (all) DiceSound.REMOVE else DiceSound.BUTTON)
     }
     fun add() {
         update(current.add())
         audio.play(DiceSound.BUTTON)
     }
-    fun roll() {
+    fun rollDice() {
         update(current.roll())
         audio.play(DiceSound.ROLL)
     }
@@ -103,173 +96,210 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
         update(current.tap(die.id))
         audio.play(DiceSound.FACE)
     }
-    fun positioned(zone: Zone): List<PlacedDie> {
-        val count = current.dice.count { it.zone == zone }
-        return zone.place(current.dice, scroll.getValue(zone).coerceIn(zone.minimumScroll(count), 0f))
+    fun drop(die: Die, zone: Zone?) {
+        update(current.drop(die.id, zone))
+        audio.play(if (zone == null) DiceSound.REMOVE else DiceSound.FACE)
     }
 
-    SideEffect {
-        for (zone in Zone.entries) {
-            val minimum = zone.minimumScroll(board.dice.count { it.zone == zone })
-            if (scroll.getValue(zone) < minimum) scroll[zone] = minimum
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 22.dp).padding(top = 18.dp, bottom = 20.dp)) {
+        val width = maxWidth.value
+        val height = maxHeight.value
+        val density = LocalDensity.current
+        val pixelsPerDp = density.density
+        val headerHeight = with(density) { 18.sp.toDp().value } + 24f
+        val controlsTop = (height - CONTROLS_HEIGHT).coerceAtLeast(0f)
+        val sideBySide = height < 360f && width >= 450f
+        val trayBottom = (controlsTop - GAP).coerceAtLeast(0f)
+        val stackedHeight = (trayBottom - GAP).coerceAtLeast(0f)
+        val minimumTray = minOf(headerHeight + 60f, stackedHeight / 2)
+        val rollHeight = (stackedHeight * .70f).coerceIn(minimumTray, stackedHeight - minimumTray)
+        val split = (width - GAP) * .62f
+        val rollArea = if (sideBySide) Rect(0f, 0f, split, trayBottom)
+            else Rect(0f, 0f, width, rollHeight)
+        val keepArea = if (sideBySide) Rect(split + GAP, 0f, width, trayBottom)
+            else Rect(0f, minOf(rollHeight + GAP, trayBottom), width, trayBottom)
+        val roll = Tray(rollArea, Zone.ROLL, headerHeight)
+        val keep = Tray(keepArea, Zone.KEEP, headerHeight)
+        val trays = listOf(roll, keep)
+        val rollButton = Rect(62f, controlsTop, width - 62f, controlsTop + CONTROLS_HEIGHT)
+        val minus = Rect(0f, controlsTop, 52f, controlsTop + CONTROLS_HEIGHT)
+        val plus = Rect(width - 52f, controlsTop, width, controlsTop + CONTROLS_HEIGHT)
+
+        fun scrollTray(tray: Tray, delta: Float): Boolean {
+            val before = scroll.getValue(tray.zone)
+            val count = current.dice.count { it.zone == tray.zone }
+            val after = (before + delta).coerceIn(tray.minimumScroll(count), 0f)
+            scroll[tray.zone] = after
+            return after != before
         }
-    }
+        SideEffect {
+            for (tray in trays) scrollTray(tray, 0f)
+        }
 
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val unit = minOf(maxWidth / WIDTH, maxHeight / HEIGHT)
-        Box(
-            Modifier.size(unit * WIDTH, unit * HEIGHT).clipToBounds().pointerInput(audio) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    val pixelsPerRoomUnit = size.width / WIDTH
-                    val start = down.position / pixelsPerRoomUnit
-                    val die = Zone.entries.asReversed().firstNotNullOfOrNull { zone ->
-                        if (start in zone.viewport()) positioned(zone).lastOrNull { start in it.bounds }
-                        else null
-                    }
-                    val scrollZone = Zone.entries.firstOrNull { start in it.viewport() }
-                    val scrollOrigin = scrollZone?.let { scroll.getValue(it) } ?: 0f
-                    val removing = die == null && start in removeButton
-                    if (die == null && start in addButton) add()
-                    if (die == null && start in rollButton) roll()
-                    var dragged = false
-                    down.consume()
-                    try {
-                        while (true) {
-                            val delay = when {
-                                die != null && !preview -> PREVIEW_MS
-                                removing && !shaking -> SHAKE_MS
-                                else -> null
-                            }
-                            val event = if (delay == null) awaitPointerEvent()
-                            else {
-                                val elapsed = android.os.SystemClock.uptimeMillis() - down.uptimeMillis
-                                val remaining = delay - elapsed
-                                if (remaining <= 0) null else withTimeoutOrNull(remaining) { awaitPointerEvent() }
-                            }
-                            if (event == null) {
-                                if (die != null) preview = true
-                                if (removing) shaking = true
-                                continue
-                            }
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (change.isConsumed) break
-                            val point = change.position / pixelsPerRoomUnit
-                            val delta = point - start
-                            if (die != null && (dragged || delta.getDistance() > DRAG_DISTANCE)) {
-                                dragged = true
-                                moving = die.copy(center = die.center + delta)
-                            } else if (die == null && scrollZone != null) {
-                                val count = current.dice.count { it.zone == scrollZone }
-                                scroll[scrollZone] = (scrollOrigin + delta.y)
-                                    .coerceIn(scrollZone.minimumScroll(count), 0f)
-                            }
-                            change.consume()
-                            if (!change.pressed) {
-                                if (removing && point in removeButton) {
-                                    remove(change.uptimeMillis - down.uptimeMillis >= CLEAR_MS)
-                                }
-                                if (die != null) {
-                                    if (dragged) {
-                                        val center = die.center + delta
-                                        val zone = when {
-                                            center in rollButton -> null
-                                            center in Zone.KEEP.dropArea() -> Zone.KEEP
-                                            else -> Zone.ROLL
-                                        }
-                                        update(current.drop(die.die.id, zone))
-                                        audio.play(if (zone == null) DiceSound.REMOVE else DiceSound.FACE)
-                                    } else {
-                                        tap(die.die)
-                                    }
-                                }
-                                break
-                            }
+        Box(Modifier.fillMaxSize().pointerInput(width, height, headerHeight, pixelsPerDp, audio) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                val start = down.position / pixelsPerDp
+                val tray = trays.firstOrNull { start in it.viewport }
+                val placed = tray?.place(current.dice, scroll.getValue(tray.zone))
+                    ?.lastOrNull { start in it.bounds }
+                val removing = start in minus
+                val insideRoll = start in rollButton
+                val adding = start in plus
+                if (tray == null && !removing && !insideRoll && !adding) return@awaitEachGesture
+                down.consume()
+                var dragged = false
+                var previous = start
+                val hold = when {
+                    placed != null -> PREVIEW_MS
+                    removing -> CLEAR_MS
+                    else -> null
+                }
+                try {
+                    while (true) {
+                        val event = if (hold != null && !preview && !clearing) {
+                            val elapsed = android.os.SystemClock.uptimeMillis() - down.uptimeMillis
+                            val remaining = hold - elapsed
+                            if (remaining <= 0) null else withTimeoutOrNull(remaining) { awaitPointerEvent() }
+                        } else awaitPointerEvent()
+                        if (event == null) {
+                            preview = placed != null
+                            clearing = removing
+                            continue
                         }
-                    } finally {
-                        moving = null
-                        preview = false
-                        shaking = false
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.isConsumed) break
+                        val point = change.position / pixelsPerDp
+                        val delta = point - start
+                        dragged = dragged || delta.getDistance() >= viewConfiguration.touchSlop / pixelsPerDp
+                        if (dragged && placed != null) {
+                            moving = placed.copy(center = placed.center + delta)
+                            preview = true
+                        } else if (dragged && tray != null) {
+                            scrollTray(tray, point.y - previous.y)
+                        }
+                        previous = point
+                        change.consume()
+                        if (change.pressed) continue
+
+                        when {
+                            placed != null && dragged -> {
+                                val center = placed.center + delta
+                                val destination = when {
+                                    point in rollButton || center in rollButton -> null
+                                    point in keep.area || center in keep.area -> Zone.KEEP
+                                    else -> Zone.ROLL
+                                }
+                                drop(placed.die, destination)
+                            }
+                            placed != null -> tap(placed.die)
+                            removing && point in minus -> remove(change.uptimeMillis - down.uptimeMillis >= CLEAR_MS)
+                            adding && point in plus -> add()
+                            insideRoll && point in rollButton -> rollDice()
+                        }
+                        break
+                    }
+                } finally {
+                    moving = null
+                    preview = false
+                    clearing = false
+                }
+            }
+        }) {
+            for (tray in trays) {
+                val active = tray.place(board.dice, scroll.getValue(tray.zone))
+                val isRoll = tray.zone == Zone.ROLL
+                val brush = if (isRoll) Brush.radialGradient(
+                    listOf(Color(0xff373c6d), Color(0xff252a53), Color(0xff1c2040))
+                ) else Panel
+                Box(tray.area.asModifier().framed(brush, radius = 22)) {
+                    if (isRoll) {
+                        Box(Modifier.fillMaxSize().padding(5.dp)
+                            .border(1.dp, Color(0xff454b77), RoundedCornerShape(18.dp)))
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Glyph(if (isRoll) R.drawable.control_dice else R.drawable.control_reserve,
+                            Modifier.size(19.dp), if (isRoll) Lavender else Face.ANEMO.tint)
+                        Spacer(Modifier.width(8.dp))
+                        Text(tray.zone.label, Modifier.weight(1f), fontFamily = Serif, fontSize = 18.sp)
+                        Text(active.size.toString(), Modifier.background(Color(0xff44496f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Box(
+                    tray.viewport.asModifier().clipToBounds().semantics {
+                        if (tray.minimumScroll(active.size) < 0f) {
+                            verticalScrollAxisRange = ScrollAxisRange(
+                                value = { -scroll.getValue(tray.zone) },
+                                maxValue = { -tray.minimumScroll(active.size) }
+                            )
+                            scrollBy { _, y -> scrollTray(tray, -y) }
+                        }
+                    },
+                    contentAlignment = Alignment.TopStart
+                ) {
+                    if (isRoll) {
+                        Dial(Modifier.align(Alignment.Center).fillMaxSize(.79f).aspectRatio(1f))
+                    }
+                    for (item in active) {
+                        if (item.die.id == moving?.die?.id || !item.bounds.overlaps(tray.viewport)) continue
+                        val die = item.die
+                        DieImage(item, item.bounds.translate(-tray.viewport.topLeft).asModifier().semantics {
+                            contentDescription = "${die.zone.label}, ${die.face.label}"
+                            role = Role.Button
+                            onClick("Cambiar cara") { tap(die); true }
+                            customActions = listOf(
+                                CustomAccessibilityAction(
+                                    if (isRoll) "Mover a reserva" else "Mover a tirada"
+                                ) { drop(die, if (isRoll) Zone.KEEP else Zone.ROLL); true },
+                                CustomAccessibilityAction("Borrar dado") { drop(die, null); true }
+                            )
+                        })
                     }
                 }
             }
-        ) {
-            Sprite(R.drawable.bg_die, unit, Rect(0f, 0f, WIDTH, 1322f))
-            Sprite(R.drawable.bg_keep, unit, Rect(0f, 1312f, WIDTH, 1992f))
-            Sprite(R.drawable.bg_buttons, unit, Rect(0f, 1984f, WIDTH, HEIGHT))
-            Sprite(R.drawable.spr_gui, unit, Rect(0f, 0f, WIDTH, HEIGHT))
-
-            for (zone in Zone.entries) {
-                val viewport = zone.viewport()
-                val active = positioned(zone)
-                Text(
-                    "${zone.label} · ${active.size}",
-                    Modifier.offset(unit * 86f, unit * (viewport.top - 62f)),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xffffe1a1),
-                    fontSize = 15.sp
-                )
-                Box(roomRect(unit, viewport).clipToBounds()) {
-                    for (placed in active) {
-                        if (placed.die.id == moving?.die?.id) continue
-                        val local = placed.bounds.translate(-viewport.topLeft)
-                        if (!local.overlaps(Rect(Offset.Zero, viewport.size))) continue
-                        DieSprite(placed.die, unit, local) { tap(placed.die) }
-                    }
-                }
+            Box(minus.asModifier().framed(stroke = if (clearing) Gold else Rim, radius = 13)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = "Quitar dado"
+                    onClick { remove(false); true }
+                    onLongClick("Borrar todos los dados") { remove(true); true }
+                }, contentAlignment = Alignment.Center) {
+                Glyph(if (clearing) R.drawable.control_close else R.drawable.control_minus)
             }
-            Sprite(
-                if (preview) R.drawable.spr_play_x else R.drawable.spr_play,
-                unit, rollButton, label = if (preview) "Soltar para borrar" else "Tirar dados",
-                alpha = if (preview && moving?.center?.let { it in rollButton } != true) .85f else 1f,
-                action = ::roll
-            )
-            Sprite(R.drawable.spr_add, unit, addButton, label = "Añadir dado", action = ::add)
-            val shakeOffset = if (shaking) rememberShake() else 0f
-            Sprite(R.drawable.spr_remove, unit, removeButton.translate(Offset(shakeOffset, 0f)),
-                label = "Quitar dado", action = { remove(false) }, longAction = { remove(true) })
-            moving?.let { DieSprite(it.die, unit, it.bounds) }
-        }
-    }
-}
-
-@Composable
-private fun rememberShake(): Float {
-    var shift by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        val start = withFrameMillis { it }
-        while (true) {
-            withFrameMillis { shift = (kotlin.math.sin((it - start) * .3) * 4).toFloat() }
-        }
-    }
-    return shift
-}
-
-@Composable
-private fun DieSprite(die: Die, unit: Dp, bounds: Rect, action: (() -> Unit)? = null) {
-    Sprite(faceImages.getValue(die.face), unit, bounds, label = "${die.zone.label}, ${die.face.label}",
-        angle = die.angle.toFloat(), action = action)
-}
-
-private fun roomRect(unit: Dp, bounds: Rect): Modifier =
-    Modifier.offset(unit * bounds.left, unit * bounds.top).size(unit * bounds.width, unit * bounds.height)
-
-@Composable
-private fun Sprite(
-    resource: Int, unit: Dp, bounds: Rect, label: String? = null,
-    angle: Float = 0f, alpha: Float = 1f,
-    action: (() -> Unit)? = null, longAction: (() -> Unit)? = null
-) {
-    Image(
-        painterResource(resource), null,
-        roomRect(unit, bounds).semantics {
-            if (label != null) contentDescription = label
-            if (action != null) {
+            Box(rollButton.asModifier().framed(Gilt, Gold, 13).semantics {
                 role = Role.Button
-                onClick { action(); true }
+                contentDescription = if (preview) "Soltar para borrar" else "Tirar dados"
+                onClick { rollDice(); true }
+            }, contentAlignment = Alignment.Center) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Glyph(if (preview) R.drawable.control_close else R.drawable.control_roll,
+                        Modifier.size(19.dp), Ink)
+                    Text(if (preview) "Borrar" else "Tirar", color = Ink,
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
             }
-            if (longAction != null) onLongClick("Borrar todos los dados") { longAction(); true }
-        }.rotate(-angle),
-        contentScale = ContentScale.FillBounds, alpha = alpha
-    )
+            Box(plus.asModifier().framed(radius = 13).semantics {
+                role = Role.Button
+                contentDescription = "Añadir dado"
+                onClick { add(); true }
+            }, contentAlignment = Alignment.Center) { Glyph(R.drawable.control_plus) }
+            moving?.let { DieImage(it, it.bounds.asModifier()) }
+        }
+    }
+}
+
+private fun Rect.asModifier(): Modifier =
+    Modifier.offset(left.dp, top.dp).size(width.dp, height.dp)
+
+@Composable
+private fun DieImage(placed: PlacedDie, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Image(painterResource(placed.die.face.dieImage), null,
+            Modifier.fillMaxSize().rotate(-placed.die.angle * .25f))
+    }
 }

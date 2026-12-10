@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Dados Genshin · Prueba" android:icon="@drawable/spr_die_omni"
+    <application android:label="Dados Genshin · Prueba" android:icon="@drawable/dado_omni"
         android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
