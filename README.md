@@ -1,6 +1,6 @@
 # Dados Genshin para Android
 
-Proyecto nativo en Kotlin y Jetpack Compose. La variante de prueba se instala como **Dados Genshin · Prueba**, con el identificador `com.flandemoras.geniusdice.kotlinpreview`. La versión 0.1.0 usa `versionCode = 1` y requiere Android 8.0 o posterior.
+Proyecto nativo en Kotlin y Jetpack Compose. La variante de prueba se instala como **Dados Genshin · Prueba**, con el identificador `com.flandemoras.geniusdice.kotlinpreview`. La versión 0.1.1 usa `versionCode = 2` y requiere Android 8.0 o posterior.
 
 ## Uso
 
@@ -13,7 +13,7 @@ Proyecto nativo en Kotlin y Jetpack Compose. La variante de prueba se instala co
 
 `Game.kt` contiene la lógica del tablero y el sorteo. `DiceScreen.kt` implementa la pantalla y los gestos. `DiceAudio.kt` reproduce los WAV originales. `LocalData.kt` contiene la referencia de reacciones y el lector del inventario. El arte y el audio están en `app/src/main/res`, y el catálogo con sus cartas está en `app/src/main/assets`.
 
-Abre esta carpeta en Android Studio con el SDK de Android 37. Desde la terminal, con el JDK y el SDK configurados:
+Abre esta carpeta en Android Studio con el SDK de Android 35. Desde la terminal, con el JDK y el SDK configurados:
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
@@ -32,3 +32,7 @@ Esta compilación usa los recursos locales para la prueba personal. Está pendie
 - **Sin conexión.** En modo avión comprobé el cajón por botón, tres resultados distintos, la confirmación de la elección, la apertura de una carta en español y la pantalla de reacciones básicas.
 - **Alcance.** La comparación con el original se basó en los eventos GML y los recursos del proyecto indicado. Quedan pendientes la comparación directa de gestos con una compilación Android del original, la prueba en un dispositivo físico y la comprobación auditiva de los WAV. El proyecto GameMaker y la app de producción se conservaron.
 - **Firma de la APK.** Certificado de prueba RSA de 3072 bits con SHA-256 `3a34703079c004ad5f4de6e123f6596c47dbb18ae42aedca496cac18255d7dc2`. Suma SHA-256 de la APK 0.1.0 `5077b648e5ae6ccaa5880fa21691384174adde2b14115f181d12820479630d10`.
+
+## APK 0.1.1
+
+Compilación de compatibilidad, sin depuración, con las bibliotecas nativas empaquetadas para extracción durante la instalación. Usa el mismo identificador y certificado de prueba que la 0.1.0.
