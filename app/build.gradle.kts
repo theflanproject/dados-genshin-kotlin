@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.flandemoras.dadosgenshin"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.flandemoras.geniusdice.kotlinpreview"
+        applicationId = "com.flandemoras.diceforinvokations"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 6
-        versionName = "0.1.5"
+        targetSdk = 36
+        versionCode = 7
+        versionName = "1.0.0"
     }
     buildFeatures { compose = true }
     packaging { jniLibs { useLegacyPackaging = true } }

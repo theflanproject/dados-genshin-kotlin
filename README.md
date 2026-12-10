@@ -1,6 +1,6 @@
-# Dados Genshin · Observatorio de Teyvat
+# Dice for Invokations · Observatorio de Teyvat
 
-Aplicación privada para Android escrita en Kotlin y Jetpack Compose. Esta revisión minimalista parte de la etiqueta `v0.1.1`. La versión `0.1.5` conserva el identificador `com.flandemoras.geniusdice.kotlinpreview`, requiere Android 8.0 o posterior y usa `versionCode = 6`.
+Complemento gratuito y no oficial para Invocación de los Sabios en mesa, escrito en Kotlin y Jetpack Compose. La **1.0.0** es la primera versión estable. [Descargar APK firmado](https://github.com/theflanproject/dados-genshin-kotlin/releases/latest). Requiere Android 8.0 o posterior; se instala aparte de Dados Genshin 0.1.x y no migra automáticamente su Mano.
 
 ## Créditos y derechos
 
@@ -11,19 +11,19 @@ Este es un proyecto de fans gratuito e independiente. No es una aplicación ofic
 
 Consulta [COPYRIGHT.md](COPYRIGHT.md) para los créditos completos, incluida la tipografía. Estos avisos no conceden licencias sobre materiales de terceros.
 
-La 1.0.0 está prevista como la primera versión estable. Las versiones 0.1.x son preliminares.
+Las versiones 0.1.x siguen disponibles como preliminares.
 
 ## Uso
 
 - **Dados.** «+» añade un dado Omni. Tócalo para avanzar una cara o arrástralo entre Bolsa y Reserva. «Tirar» cambia los dados de la Bolsa. Un toque en «−» quita el último dado activo. Mantén «−» pulsado y suéltalo para vaciar las dos bandejas. Arrastra un dado al botón central para borrarlo. Las flechas trasladan todos los dados de un panel al otro. Las acciones de accesibilidad de cada dado permiten cambiarlo, moverlo o borrarlo.
 - **Efectos.** Busca por el nombre en español o inglés y toca la carta cuyo efecto estás resolviendo. «Elegir» confirma una opción. «Añadir» confirma todas las cartas que el efecto entrega directamente. Mantén pulsada una opción para ver la carta completa antes de elegir.
-- **Mano.** Toca una carta para verla completa en español. Usa dos dedos para ampliar y toca fuera o pulsa Atrás para cerrar. Mantén pulsada una carta y arrástrala a Descarte cuando la uses.
+- **Mano.** Toca una carta para verla completa en español. Usa dos dedos para ampliar y toca fuera o pulsa Atrás para cerrar. Mantén pulsada una carta para moverla. Si sueltas fuera de Descarte, vuelve a su hueco; al descartarla, se acomodan las demás.
 - **Reacciones.** Toca el nombre para desplegar la regla completa. La lista cubre las reacciones elementales básicas.
 - **Menú.** El botón abre el cajón. Las secciones y las cartas funcionan sin conexión.
 
 ## Compilación local
 
-Configura Android SDK 35 y el JDK, y ejecuta:
+Configura Android SDK 37 y el JDK, y ejecuta:
 
 ```sh
 ./gradlew :app:assembleRelease :app:testDebugUnitTest

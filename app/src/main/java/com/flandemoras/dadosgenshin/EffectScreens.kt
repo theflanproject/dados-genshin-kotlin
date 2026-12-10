@@ -1,6 +1,8 @@
 package com.flandemoras.dadosgenshin
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
@@ -25,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -230,18 +234,35 @@ internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: Effec
     }
 }
 
-private data class CardDrag(val card: EffectCard, val point: Offset)
+private data class CardDrag(
+    val instance: String,
+    val card: EffectCard,
+    val slotTopLeft: Offset,
+    val grip: Offset,
+    val size: IntSize,
+    val pointer: Offset,
+    val returning: Boolean = false
+) {
+    val topLeft: Offset get() = pointer - grip
+}
 
 @Composable
 internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
-                        onOpen: (Int) -> Unit, onDiscard: (HandCard) -> Unit) {
+                        onOpen: (Int) -> Unit, onDiscard: (HandCard) -> Boolean) {
     var target by remember { mutableStateOf(Rect.Zero) }
     var drag by remember { mutableStateOf<CardDrag?>(null) }
-    var surface by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var surfaceOrigin by remember { mutableStateOf(Offset.Zero) }
     val discard by rememberUpdatedState(onDiscard)
-    val ghostSize = 64.dp
-    val halfGhost = with(LocalDensity.current) { (ghostSize / 2).toPx() }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { surface = it }) {
+    val returnProgress = remember { Animatable(0f) }
+    val returningCard = drag?.takeIf { it.returning }
+    LaunchedEffect(returningCard) {
+        if (returningCard != null) {
+            returnProgress.animateTo(1f, tween(175))
+            drag = null
+            returnProgress.snapTo(0f)
+        }
+    }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { surfaceOrigin = it.localToRoot(Offset.Zero) }) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -253,26 +274,38 @@ internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
                 items(hand, key = HandCard::instance) { item ->
                     val card = catalog.cards.getValue(item.card)
                     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                    // Keep the original item in the grid until a discard commits.
                     EffectTile(card, modifier = Modifier
                         .onGloballyPositioned { coordinates = it }
+                        .graphicsLayer { alpha = if (drag?.instance == item.instance) 0f else 1f }
                         .pointerInput(item.instance) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { point ->
-                                    coordinates?.takeIf { it.isAttached }?.let {
-                                        drag = CardDrag(card, it.localToRoot(point))
+                                    if (drag == null) coordinates?.takeIf { it.isAttached }?.let {
+                                        val slot = it.localToRoot(Offset.Zero)
+                                        val pointer = it.localToRoot(point)
+                                        drag = CardDrag(item.instance, card, slot, pointer - slot, it.size, pointer)
                                     }
                                 },
                                 onDrag = { change, _ ->
-                                    coordinates?.takeIf { it.isAttached }?.let {
-                                        drag = CardDrag(card, it.localToRoot(change.position))
+                                    val activeDrag = drag
+                                    if (activeDrag?.instance == item.instance && !activeDrag.returning) {
+                                        coordinates?.takeIf { it.isAttached }?.let {
+                                            drag = activeDrag.copy(pointer = it.localToRoot(change.position))
+                                        }
+                                        change.consume()
                                     }
-                                    change.consume()
                                 },
-                                onDragCancel = { drag = null },
+                                onDragCancel = {
+                                    drag?.takeIf { it.instance == item.instance }?.let {
+                                        drag = it.copy(returning = true)
+                                    }
+                                },
                                 onDragEnd = {
-                                    val dropped = drag?.point?.let(target::contains) == true
-                                    drag = null
-                                    if (dropped) discard(item)
+                                    drag?.takeIf { it.instance == item.instance && !it.returning }?.let {
+                                        drag = if (target.contains(it.pointer) && discard(item)) null
+                                        else it.copy(returning = true)
+                                    }
                                 }
                             )
                         }
@@ -280,12 +313,11 @@ internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
                         .semantics {
                             customActions = listOf(CustomAccessibilityAction("Descartar ${card.name}") {
                                 discard(item)
-                                true
                             })
                         })
                 }
             }
-            val active = drag?.point?.let(target::contains) == true
+            val active = drag?.takeUnless { it.returning }?.pointer?.let(target::contains) == true
             Column(Modifier.fillMaxWidth().heightIn(min = 76.dp)
                 .onGloballyPositioned { target = it.boundsInRoot() }
                 .framed(SolidColor(if (active) Color(0xff703f53) else Color(0xff38283e)),
@@ -297,11 +329,19 @@ internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
             }
         }
         drag?.let { dragged ->
-            val origin = surface?.takeIf { it.isAttached }?.localToRoot(Offset.Zero) ?: Offset.Zero
-            CardImage(dragged.card.art, null, Modifier
-                .offset { IntOffset((dragged.point.x - origin.x - halfGhost).roundToInt(),
-                    (dragged.point.y - origin.y - halfGhost).roundToInt()) }
-                .size(ghostSize).graphicsLayer { alpha = .85f })
+            val density = LocalDensity.current
+            val width = with(density) { dragged.size.width.toDp() }
+            val height = with(density) { dragged.size.height.toDp() }
+            EffectTile(dragged.card, modifier = Modifier
+                .offset {
+                    val topLeft = if (dragged.returning) {
+                        lerp(dragged.topLeft, dragged.slotTopLeft, returnProgress.value)
+                    } else dragged.topLeft
+                    val offset = topLeft - surfaceOrigin
+                    IntOffset(offset.x.roundToInt(), offset.y.roundToInt())
+                }
+                .requiredSize(width, height)
+                .clearAndSetSemantics {})
         }
     }
 }

@@ -41,7 +41,8 @@ private enum class Section(val title: String, val destination: String, val icon:
     DICE("Dados", "Mesa de dados", R.drawable.control_dice),
     EFFECTS("Efectos", "Selector de efectos", R.drawable.control_book),
     HAND("Mano", "Mano", R.drawable.control_reserve),
-    REACTIONS("Reacciones", "Reacciones", R.drawable.control_book)
+    REACTIONS("Reacciones", "Reacciones", R.drawable.control_book),
+    INFO("Información", "Información", R.drawable.control_info)
 }
 
 private val boardSaver = listSaver<Board, Int>(
@@ -152,7 +153,7 @@ private fun DiceApp() {
                                     listOf(Lavender.copy(alpha = .19f), androidx.compose.ui.graphics.Color.Transparent)
                                 )
                             ), emblem = true)
-                            Text("Dados Genshin", fontSize = 29.sp)
+                            Text("Dice for Invokations", fontSize = 29.sp)
                             Spacer(Modifier.height(28.dp))
                             HorizontalDivider(color = Rim)
                             Spacer(Modifier.height(22.dp))
@@ -210,9 +211,10 @@ private fun DiceApp() {
                                 if (effectId == 0) openEffect(it)
                             }
                             Section.HAND -> HandScreen(hand, catalog, { openCard = it }) { item ->
-                                if (item in hand) saveHand(hand.filterNot { it.instance == item.instance })
+                                item in hand && saveHand(hand.filterNot { it.instance == item.instance })
                             }
                             Section.REACTIONS -> ReactionsScreen()
+                            Section.INFO -> InformationScreen()
                         }
                     }
                 }
