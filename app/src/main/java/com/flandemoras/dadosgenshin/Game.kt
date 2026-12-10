@@ -38,6 +38,13 @@ data class Board(val dice: List<Die> = emptyList(), val nextId: Int = 0) {
 
     fun tap(id: Int) = copy(dice = dice.map { if (it.id == id) it.copy(face = it.face.next()) else it })
 
+    fun moveAll(from: Zone): Board {
+        val (moving, existing) = dice.partition { it.zone == from }
+        if (moving.isEmpty()) return this
+        val destination = if (from == Zone.ROLL) Zone.KEEP else Zone.ROLL
+        return copy(dice = existing + moving.map { it.copy(zone = destination) })
+    }
+
     fun drop(id: Int, zone: Zone?) = copy(dice = dice.mapNotNull {
         when {
             it.id != id -> it

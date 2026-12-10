@@ -2,6 +2,7 @@ package com.flandemoras.dadosgenshin
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -166,7 +167,7 @@ private fun EffectHeading(title: String, onClose: () -> Unit) {
 
 @Composable
 internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: EffectCatalog,
-                              onToggle: (Int) -> Unit, onConfirm: () -> Unit, onClose: () -> Unit) {
+                              onToggle: (Int) -> Unit, onOpen: (Int) -> Unit, onConfirm: () -> Unit, onClose: () -> Unit) {
     val offer = run.current
     val choosing = offer != null && offer.take > 0
     val rows = when {
@@ -192,8 +193,14 @@ internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: Effec
                 }
                 itemsIndexed(result.cards) { index, id ->
                     val selected = choosing && index in run.selected
-                    EffectTile(catalog.cards.getValue(id), modifier = if (choosing) {
-                        Modifier.selectable(selected, role = Role.RadioButton) { onToggle(index) }
+                    val card = catalog.cards.getValue(id)
+                    EffectTile(card, modifier = if (choosing) {
+                        Modifier.combinedClickable(
+                            role = Role.RadioButton,
+                            onLongClickLabel = "Ver carta completa",
+                            onLongClick = if (card.full != null) ({ onOpen(id) }) else null,
+                            onClick = { onToggle(index) }
+                        ).semantics { this.selected = selected }
                     } else Modifier, selected = selected)
                 }
             }

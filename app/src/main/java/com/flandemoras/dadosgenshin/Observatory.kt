@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -19,7 +20,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -39,12 +42,7 @@ internal val Rim = Color(0xff585e84)
 internal val Sky = Brush.verticalGradient(listOf(Color(0xff24274a), Color(0xff141831), Ink))
 internal val Panel = Brush.verticalGradient(listOf(Color(0xff292e52), Color(0xff1d213d)))
 internal val Gilt = Brush.linearGradient(listOf(Color(0xfff7e5b6), Color(0xffcfab72)))
-internal val Serif = FontFamily(
-    Font(R.font.notoserifdisplay_regular), Font(R.font.notoserifdisplay_bold, FontWeight.Bold)
-)
-private val Sans = FontFamily(
-    Font(R.font.notosans_regular), Font(R.font.notosans_bold, FontWeight.Bold)
-)
+private val GameFont = FontFamily(Font(R.font.hywenhei))
 
 internal val Face.dieImage: Int get() = when (this) {
     Face.ANEMO -> R.drawable.dado_anemo
@@ -86,11 +84,21 @@ internal fun ObservatoryTheme(content: @Composable () -> Unit) {
             onSurface = Cream, onBackground = Cream, onSurfaceVariant = Muted
         ),
         typography = Typography(
-            bodyLarge = base.bodyLarge.copy(fontFamily = Sans),
-            bodyMedium = base.bodyMedium.copy(fontFamily = Sans),
-            bodySmall = base.bodySmall.copy(fontFamily = Sans),
-            labelLarge = base.labelLarge.copy(fontFamily = Sans),
-            labelMedium = base.labelMedium.copy(fontFamily = Sans)
+            displayLarge = base.displayLarge.copy(fontFamily = GameFont),
+            displayMedium = base.displayMedium.copy(fontFamily = GameFont),
+            displaySmall = base.displaySmall.copy(fontFamily = GameFont),
+            headlineLarge = base.headlineLarge.copy(fontFamily = GameFont),
+            headlineMedium = base.headlineMedium.copy(fontFamily = GameFont),
+            headlineSmall = base.headlineSmall.copy(fontFamily = GameFont),
+            titleLarge = base.titleLarge.copy(fontFamily = GameFont),
+            titleMedium = base.titleMedium.copy(fontFamily = GameFont),
+            titleSmall = base.titleSmall.copy(fontFamily = GameFont),
+            bodyLarge = base.bodyLarge.copy(fontFamily = GameFont),
+            bodyMedium = base.bodyMedium.copy(fontFamily = GameFont),
+            bodySmall = base.bodySmall.copy(fontFamily = GameFont),
+            labelLarge = base.labelLarge.copy(fontFamily = GameFont),
+            labelMedium = base.labelMedium.copy(fontFamily = GameFont),
+            labelSmall = base.labelSmall.copy(fontFamily = GameFont)
         ),
         content = content
     )
@@ -162,15 +170,23 @@ internal fun Glyph(resource: Int, modifier: Modifier = Modifier.size(22.dp), tin
 }
 
 @Composable
-internal fun Control(resource: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun Control(
+    resource: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true, rotation: Float = 0f
+) {
     Box(
         modifier.size(48.dp).framed(radius = 13)
-            .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = label
-            },
+                role = Role.Button
+                if (!enabled) disabled()
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { Glyph(resource) }
+    ) {
+        Glyph(resource, Modifier.size(22.dp).rotate(rotation),
+            if (enabled) Lavender else Muted.copy(alpha = .45f))
+    }
 }
 
 @Composable
@@ -205,7 +221,7 @@ internal fun ObservatoryHeader(title: String, close: Boolean = false, trailing: 
                 if (close) "Cerrar carta" else "Menú",
                 onAction
             )
-            Text(title, Modifier.weight(1f).semantics { heading() }, fontFamily = Serif, fontSize = 31.sp)
+            Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = 31.sp)
             if (trailing != null) trailing() else if (!close) Star()
         }
         HorizontalDivider(color = Rim)

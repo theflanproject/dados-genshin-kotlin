@@ -33,7 +33,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +90,7 @@ fun HarvestScreen(
                             }
                         }
                         Column(Modifier.weight(1f).padding(end = 20.dp)) {
-                            Text(food.name, fontFamily = Serif, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text(food.name, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(53.dp))
                         }
                     }
@@ -187,11 +191,31 @@ fun CardViewer(food: Food) {
 @Composable
 fun ReactionsScreen() {
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
+    var instructionsOpen by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item(key = "instructions") {
+            Column(Modifier.fillMaxWidth().framed(radius = 14)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { instructionsOpen = !instructionsOpen }
+                        .semantics { stateDescription = if (instructionsOpen) "Expandida" else "Plegada" }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Cómo aplicar las reacciones", Modifier.weight(1f))
+                    Glyph(R.drawable.control_chevron, Modifier.size(13.dp)
+                        .rotate(if (instructionsOpen) 90f else 0f))
+                }
+                if (instructionsOpen) {
+                    Text(reactionInstructions, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         items(basicReactions, key = Reaction::name) { reaction ->
             val open = expanded == reaction.name
             val tint = reaction.elements.first().tint
@@ -206,7 +230,7 @@ fun ReactionsScreen() {
                 ) {
                     Spacer(Modifier.width(2.dp).height(34.dp).background(tint, CircleShape))
                     Column(Modifier.weight(1f)) {
-                        Text(reaction.name, Modifier.semantics { heading() }, fontFamily = Serif,
+                        Text(reaction.name, Modifier.semantics { heading() },
                             fontWeight = FontWeight.Bold, fontSize = 19.sp)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             for (element in reaction.elements) ElementChip(element)
@@ -229,14 +253,18 @@ fun ReactionsScreen() {
                                 color = Lavender, style = MaterialTheme.typography.labelMedium)
                             Spacer(Modifier.height(4.dp))
                         }
-                        Text(reaction.effect, style = MaterialTheme.typography.bodyMedium)
+                        val rule = remember(reaction.effect) {
+                            buildAnnotatedString {
+                                reaction.effect.split('*').forEachIndexed { index, segment ->
+                                    if (index % 2 == 0) append(segment)
+                                    else withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(segment) }
+                                }
+                            }
+                        }
+                        Text(rule, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
-        }
-        item {
-            Text("Reacciones básicas. Los bonos se aplican al daño que activa la reacción. Lleva los estados con contadores.",
-                color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

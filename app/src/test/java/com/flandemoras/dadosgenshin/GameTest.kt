@@ -31,6 +31,19 @@ class GameTest {
         assertEquals(Zone.ROLL, board.drop(2, Zone.ROLL).dice.last().zone)
     }
 
+    @Test fun bulkMoveAppendsToDestinationAndPreservesEveryDie() {
+        val existing = listOf(Die(7, Face.CRYO, Zone.KEEP, 10), Die(9, Face.PYRO, Zone.KEEP, 3))
+        val moving = listOf(Die(8, Face.PYRO, Zone.ROLL, 3), Die(10, Face.PYRO, Zone.ROLL, 3))
+        val start = Board(listOf(existing[0], moving[0], existing[1], moving[1]), nextId = 11)
+        val kept = start.moveAll(Zone.ROLL)
+        assertEquals(existing + moving.map { it.copy(zone = Zone.KEEP) }, kept.dice)
+        assertEquals(11, kept.nextId)
+        assertSame(kept, kept.moveAll(Zone.ROLL))
+        val returned = kept.moveAll(Zone.KEEP)
+        assertEquals(kept.dice.map { it.copy(zone = Zone.ROLL) }, returned.dice)
+        assertSame(returned, returned.moveAll(Zone.KEEP))
+    }
+
     @Test fun catalogDrawsOnlyThreeDistinctCommonFoodsWithLocalCards() {
         val directory = File("src/main/assets")
         val catalog = File(directory, "foods.tsv").readLines().map {

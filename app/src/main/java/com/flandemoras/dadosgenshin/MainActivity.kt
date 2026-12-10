@@ -39,7 +39,6 @@ class MainActivity : ComponentActivity() {
 
 private enum class Section(val title: String, val destination: String, val icon: Int) {
     DICE("Dados", "Mesa de dados", R.drawable.control_dice),
-    HARVEST("Cosecha", "Hora de la cosecha", R.drawable.control_food),
     EFFECTS("Efectos", "Selector de efectos", R.drawable.control_book),
     HAND("Mano", "Mano", R.drawable.control_reserve),
     REACTIONS("Reacciones", "Reacciones", R.drawable.control_book)
@@ -77,7 +76,6 @@ private fun DiceApp() {
     fun closeEffect() {
         effectId = 0
         run = null
-        if (section == Section.HARVEST) section = Section.EFFECTS
     }
 
     fun openEffect(id: Int) {
@@ -154,7 +152,7 @@ private fun DiceApp() {
                                     listOf(Lavender.copy(alpha = .19f), androidx.compose.ui.graphics.Color.Transparent)
                                 )
                             ), emblem = true)
-                            Text("Dados Genshin", fontFamily = Serif, fontSize = 29.sp)
+                            Text("Dados Genshin", fontSize = 29.sp)
                             Spacer(Modifier.height(28.dp))
                             HorizontalDivider(color = Rim)
                             Spacer(Modifier.height(22.dp))
@@ -169,7 +167,6 @@ private fun DiceApp() {
                                             .selectable(active, role = Role.RadioButton, onClick = {
                                                 closeEffect()
                                                 section = item
-                                                if (item == Section.HARVEST) openEffect(332049)
                                                 closeDrawer()
                                             }).padding(horizontal = 14.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -200,7 +197,8 @@ private fun DiceApp() {
                                 { if (run == null) run = startEffect(effect, inputs) }, ::closeEffect)
                         } else {
                             EffectResolution(effect, activeRun, catalog,
-                                { run = run?.toggle(it) }, { confirmEffect(activeRun) }, ::closeEffect)
+                                { run = run?.toggle(it) }, { openCard = it },
+                                { confirmEffect(activeRun) }, ::closeEffect)
                         }
                     } else {
                         ObservatoryHeader(section.title, trailing = if (section == Section.HAND) {
@@ -208,7 +206,7 @@ private fun DiceApp() {
                         } else null) { scope.launch { drawer.open() } }
                         when (section) {
                             Section.DICE -> DiceScreen(board, { board = it }, audio)
-                            Section.EFFECTS, Section.HARVEST -> EffectList(catalog) {
+                            Section.EFFECTS -> EffectList(catalog) {
                                 if (effectId == 0) openEffect(it)
                             }
                             Section.HAND -> HandScreen(hand, catalog, { openCard = it }) { item ->

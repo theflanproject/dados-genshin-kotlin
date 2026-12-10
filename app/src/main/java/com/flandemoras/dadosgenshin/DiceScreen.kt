@@ -36,8 +36,9 @@ internal data class PlacedDie(val die: Die, val center: Offset, val edge: Float)
         center.x + edge / 2, center.y + edge / 2)
 }
 
-internal class Tray(val area: Rect, val zone: Zone, headerHeight: Float) {
-    val viewport = Rect(area.left, (area.top + headerHeight).coerceAtMost(area.bottom), area.right, area.bottom)
+internal class Tray(val area: Rect, val zone: Zone, headerHeight: Float, bottomInset: Float = 0f) {
+    private val viewportTop = (area.top + headerHeight).coerceAtMost(area.bottom)
+    val viewport = Rect(area.left, viewportTop, area.right, (area.bottom - bottomInset).coerceAtLeast(viewportTop))
     private val columns = if (zone == Zone.ROLL) 4 else 5
     private val gap = minOf(8f, viewport.width / (columns * 4))
     private val sideMargin = minOf(12f, viewport.width / 8)
@@ -98,6 +99,14 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
         audio.play(if (zone == null) DiceSound.REMOVE else DiceSound.FACE)
     }
 
+    fun moveAll(from: Zone) {
+        val next = current.moveAll(from)
+        if (next !== current) {
+            update(next)
+            audio.play(DiceSound.BUTTON)
+        }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 22.dp).padding(top = 18.dp, bottom = 20.dp)) {
         val width = maxWidth.value
         val height = maxHeight.value
@@ -118,8 +127,8 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
             else Rect(0f, 0f, width, rollHeight)
         val keepArea = if (sideBySide) Rect(split + GAP, 0f, width, trayBottom)
             else Rect(0f, minOf(rollHeight + GAP, trayBottom), width, trayBottom)
-        val roll = Tray(rollArea, Zone.ROLL, headerHeight)
-        val keep = Tray(keepArea, Zone.KEEP, headerHeight)
+        val roll = Tray(rollArea, Zone.ROLL, headerHeight, bottomInset = 48f)
+        val keep = Tray(keepArea, Zone.KEEP, maxOf(headerHeight, 48f))
         val trays = listOf(roll, keep)
         val rollButton = Rect(62f, controlsTop, width - 62f, controlsTop + CONTROLS_HEIGHT)
         val minus = Rect(0f, controlsTop, 52f, controlsTop + CONTROLS_HEIGHT)
@@ -218,13 +227,13 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
                             .border(1.dp, Color(0xff454b77), RoundedCornerShape(18.dp)))
                     }
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().padding(start = 17.dp, end = if (isRoll) 17.dp else 61.dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Glyph(if (isRoll) R.drawable.control_dice else R.drawable.control_reserve,
                             Modifier.size(19.dp), if (isRoll) Lavender else Face.ANEMO.tint)
                         Spacer(Modifier.width(8.dp))
-                        Text(tray.zone.label, Modifier.weight(1f), fontFamily = Serif, fontSize = 18.sp)
+                        Text(tray.zone.label, Modifier.weight(1f), fontSize = 18.sp)
                         Text(active.size.toString(), Modifier.background(Color(0xff44496f), RoundedCornerShape(10.dp))
                             .padding(horizontal = 10.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -262,6 +271,12 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
                     }
                 }
             }
+            Control(R.drawable.control_chevron, "Mover todos los dados a Reserva",
+                { moveAll(Zone.ROLL) }, Modifier.offset((rollArea.right - 60f).dp, (rollArea.bottom - 48f).dp),
+                enabled = board.dice.any { it.zone == Zone.ROLL }, rotation = 90f)
+            Control(R.drawable.control_chevron, "Mover todos los dados a Bolsa",
+                { moveAll(Zone.KEEP) }, Modifier.offset((keepArea.right - 60f).dp, keepArea.top.dp),
+                enabled = board.dice.any { it.zone == Zone.KEEP }, rotation = -90f)
             Box(minus.asModifier().framed(stroke = if (clearing) Gold else Rim, radius = 13)
                 .semantics {
                     role = Role.Button
