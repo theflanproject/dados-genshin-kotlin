@@ -8,4 +8,10 @@
     <string name="info_credits_body">Aplicación independiente de FlanSoft. Ellie creó el catálogo de cartas de fans que inspiró el proyecto. Sus aportaciones se acreditan por separado de los recursos oficiales de Genshin Impact.</string>
     <string name="info_font_title">Tipografía</string>
     <string name="info_font_body">HYWenHei-85W es una tipografía de Hanyi Fonts. Los derechos de la fuente y de las demás obras de terceros corresponden a sus titulares.</string>
+    <string name="info_privacy">Política de privacidad</string>
+    <string name="info_support">Ko-fi de Flan Project</string>
+    <string name="info_open_browser">Abrir en el navegador</string>
+    <string name="info_browser_unavailable">No hay un navegador disponible.</string>
+    <string name="info_privacy_url" translatable="false">https://github.com/theflanproject/dados-genshin-kotlin/blob/main/PRIVACY.md</string>
+    <string name="info_support_url" translatable="false">https://ko-fi.com/flanproject</string>
 </resources>

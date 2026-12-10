@@ -11,10 +11,13 @@ android {
         applicationId = "com.flandemoras.diceforinvokations"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.0"
+        versionCode = 8
+        versionName = "1.0.1"
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     packaging { jniLibs { useLegacyPackaging = true } }
 }
 
