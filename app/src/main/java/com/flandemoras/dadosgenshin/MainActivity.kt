@@ -43,6 +43,7 @@ private enum class Section(val title: String, val destination: String, val icon:
     EFFECTS("Efectos", "Selector de efectos", R.drawable.control_book),
     HAND("Mano", "Mano", R.drawable.control_reserve),
     REACTIONS("Reacciones", "Reacciones", R.drawable.control_book),
+    RIVAL("Rival", "Rival", R.drawable.control_dice),
     CARD_TYPES("Tipos de carta", "Tipos de carta", R.drawable.control_book),
     INFO("Información", "Información", R.drawable.control_info)
 }
@@ -66,6 +67,8 @@ private fun DiceApp() {
     val scope = rememberCoroutineScope()
     var section by rememberSaveable { mutableStateOf(Section.DICE) }
     var board by rememberSaveable(stateSaver = boardSaver) { mutableStateOf(Board()) }
+    val rival = remember(scope) { RivalConnection(scope, board.rivalCounts()) }
+    DisposableEffect(rival) { onDispose { rival.cancel() } }
     val catalog = remember(context) { loadEffects(context) }
     val store = remember(context) { HandStore(context) }
     var hand by remember { mutableStateOf(store.read()) }
@@ -125,7 +128,10 @@ private fun DiceApp() {
             openCard != 0 -> openCard = 0
             drawer.isOpen -> closeDrawer()
             effectId != 0 -> closeEffect()
-            else -> section = Section.DICE
+            else -> {
+                if (section == Section.RIVAL) rival.cancelSetup()
+                section = Section.DICE
+            }
         }
     }
 
@@ -170,6 +176,7 @@ private fun DiceApp() {
                                             ) else Panel, if (active) Lavender.copy(alpha = .65f) else Rim, 16)
                                             .selectable(active, role = Role.RadioButton, onClick = {
                                                 closeEffect()
+                                                if (section == Section.RIVAL && item != Section.RIVAL) rival.cancelSetup()
                                                 section = item
                                                 closeDrawer()
                                             }).padding(horizontal = 14.dp, vertical = 12.dp),
@@ -209,7 +216,14 @@ private fun DiceApp() {
                             { Control(R.drawable.control_book, "Abrir selector de efectos", { section = Section.EFFECTS }) }
                         } else null) { scope.launch { drawer.open() } }
                         when (section) {
-                            Section.DICE -> DiceScreen(board, { board = it }, audio)
+                            Section.DICE -> {
+                                RivalHeader(rival.state) { section = Section.RIVAL }
+                                DiceScreen(board, { updated ->
+                                    board = updated
+                                    rival.update(updated.rivalCounts())
+                                }, audio)
+                            }
+                            Section.RIVAL -> RivalScreen(rival) { section = Section.DICE }
                             Section.EFFECTS -> EffectList(catalog) {
                                 if (effectId == 0) openEffect(it)
                             }
