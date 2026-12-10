@@ -35,7 +35,7 @@ private enum class RivalAction { HOST, JOIN }
 
 @SuppressLint("MissingPermission") // All actions check CONNECT before reading adapter or device information.
 @Composable
-internal fun RivalScreen(connection: RivalConnection, onDice: () -> Unit) {
+internal fun RivalScreen(connection: RivalConnection, onProfile: () -> Unit, onDice: () -> Unit) {
     val context = LocalContext.current
     val adapter = remember(context) { context.getSystemService(BluetoothManager::class.java)?.adapter }
     var pending by remember { mutableStateOf<RivalAction?>(null) }
@@ -92,7 +92,7 @@ internal fun RivalScreen(connection: RivalConnection, onDice: () -> Unit) {
 
     fun begin(action: RivalAction) {
         if (allowed()) proceed(action)
-        else if (pending == null) {
+        else if (Build.VERSION.SDK_INT >= 31 && pending == null) {
             pending = action
             permission.launch(Manifest.permission.BLUETOOTH_CONNECT)
         }
@@ -104,6 +104,7 @@ internal fun RivalScreen(connection: RivalConnection, onDice: () -> Unit) {
         contentPadding = PaddingValues(22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item { RivalButton("Configurar perfil", onProfile) }
         notice?.let { message ->
             item {
                 RivalStatus(message)
@@ -148,7 +149,7 @@ internal fun RivalScreen(connection: RivalConnection, onDice: () -> Unit) {
                         item { RivalStatus("Rival desconectado. ${state.detail}") }
                     }
                     item {
-                        RivalStatus("Vinculen los dos dispositivos en Bluetooth. Uno crea la partida y el otro se une. Solo se comparten los conteos de Bolsa y Reserva.")
+                        RivalStatus("Vinculen los dos dispositivos en Bluetooth. Uno crea la partida y el otro se une. Por Bluetooth se comparten el apodo, el color y los conteos de Bolsa y Reserva.")
                     }
                     item { GoldButton(R.drawable.control_plus, "Crear partida", { begin(RivalAction.HOST) }, Modifier.fillMaxWidth()) }
                     item { RivalButton("Unirse") { begin(RivalAction.JOIN) } }
@@ -168,7 +169,8 @@ internal fun RivalScreen(connection: RivalConnection, onDice: () -> Unit) {
                     RivalButton("Cancelar") { connection.cancel() }
                 }
                 is RivalState.Connected -> item {
-                    RivalStatus("Conectado con ${state.peer}.")
+                    RivalStatus("Rival conectado")
+                    ProfileName(state.snapshot.profile)
                     GoldButton(R.drawable.control_dice, "Volver a Dados", onDice, Modifier.fillMaxWidth())
                     RivalButton("Desconectar") { connection.cancel() }
                 }
@@ -179,20 +181,23 @@ internal fun RivalScreen(connection: RivalConnection, onDice: () -> Unit) {
 
 @Composable
 internal fun RivalHeader(state: RivalState, onClick: () -> Unit) {
-    val label = when (state) {
-        is RivalState.Connected -> "Rival · Bolsa ${state.counts.bag} · Reserva ${state.counts.reserve}"
-        is RivalState.Disconnected -> "Rival desconectado"
-        else -> return
-    }
-    Text(
-        label,
+    if (state !is RivalState.Connected && state !is RivalState.Disconnected) return
+    Column(
         Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp)
             .heightIn(min = 48.dp).framed(radius = 12)
             .clickable(role = Role.Button, onClickLabel = "Abrir Rival", onClick = onClick)
-            .semantics { if (state is RivalState.Disconnected) liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        color = Lavender, style = MaterialTheme.typography.bodyMedium
-    )
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        if (state is RivalState.Connected) {
+            ProfileName(state.snapshot.profile)
+            val counts = state.snapshot.counts
+            Text("Bolsa ${counts.bag} · Reserva ${counts.reserve}",
+                color = Lavender, style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Text("Rival desconectado", color = Lavender, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 @Composable

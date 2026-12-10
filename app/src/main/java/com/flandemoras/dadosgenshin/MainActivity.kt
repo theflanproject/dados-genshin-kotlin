@@ -67,7 +67,10 @@ private fun DiceApp() {
     val scope = rememberCoroutineScope()
     var section by rememberSaveable { mutableStateOf(Section.DICE) }
     var board by rememberSaveable(stateSaver = boardSaver) { mutableStateOf(Board()) }
-    val rival = remember(scope) { RivalConnection(scope, board.rivalCounts()) }
+    val profiles = remember(context) { PlayerProfileStore(context) }
+    var profile by remember { mutableStateOf(profiles.read()) }
+    var editingProfile by rememberSaveable { mutableStateOf(false) }
+    val rival = remember(scope) { RivalConnection(scope, RivalSnapshot(board.rivalCounts(), profile)) }
     DisposableEffect(rival) { onDispose { rival.cancel() } }
     val catalog = remember(context) { loadEffects(context) }
     val store = remember(context) { HandStore(context) }
@@ -220,10 +223,10 @@ private fun DiceApp() {
                                 RivalHeader(rival.state) { section = Section.RIVAL }
                                 DiceScreen(board, { updated ->
                                     board = updated
-                                    rival.update(updated.rivalCounts())
+                                    rival.updateCounts(updated.rivalCounts())
                                 }, audio)
                             }
-                            Section.RIVAL -> RivalScreen(rival) { section = Section.DICE }
+                            Section.RIVAL -> RivalScreen(rival, { editingProfile = true }) { section = Section.DICE }
                             Section.EFFECTS -> EffectList(catalog) {
                                 if (effectId == 0) openEffect(it)
                             }
@@ -234,6 +237,14 @@ private fun DiceApp() {
                             Section.CARD_TYPES -> destinationState.SaveableStateProvider(section.name) { CardTypeScreen() }
                             Section.INFO -> InformationScreen()
                         }
+                    }
+                }
+                if (editingProfile) {
+                    PlayerProfileDialog(profile, { editingProfile = false }) { updated ->
+                        profiles.save(updated)
+                        profile = updated
+                        rival.updateProfile(updated)
+                        editingProfile = false
                     }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
