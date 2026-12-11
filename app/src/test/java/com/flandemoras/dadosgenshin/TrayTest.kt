@@ -33,6 +33,31 @@ class TrayTest {
         }
     }
 
+    @Test
+    fun squareScreenLeavesAFullRowVisibleBelowEachHeader() {
+        val (bag, reserve) = layoutDiceTrays(width = 367f, height = 296f, headerHeight = 42f)
+        for ((tray, count) in listOf(bag to 4, reserve to 5)) {
+            assertTrue(tray.usesMoveRail)
+            assertTrue(tray.viewport.right <= tray.area.right - 68f)
+            assertTrue(tray.viewport.top >= tray.area.top + 42f)
+            val placed = tray.place(dice(count, tray.zone), 0f)
+            assertEquals(count, placed.size)
+            assertTrue(placed.all {
+                it.edge >= 34f && it.bounds.left >= tray.viewport.left && it.bounds.right <= tray.viewport.right &&
+                    it.bounds.top >= tray.viewport.top && it.bounds.bottom <= tray.viewport.bottom
+            })
+        }
+    }
+
+    @Test
+    fun tallScreenKeepsFullWidthDiceTrays() {
+        val (bag, reserve) = layoutDiceTrays(width = 367f, height = 624f, headerHeight = 42f)
+        for (tray in listOf(bag, reserve)) {
+            assertTrue(!tray.usesMoveRail)
+            assertEquals(tray.area.right, tray.viewport.right)
+        }
+    }
+
     private fun assertRows(tray: Tray, dice: List<Die>, expected: List<Int>) {
         val placed = tray.place(dice, 0f)
         val rows = placed.groupBy { it.center.y }.values

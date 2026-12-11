@@ -32,23 +32,29 @@ private const val CLEAR_MS = 333L
 private const val GAP = 14f
 private const val CONTROLS_HEIGHT = 52f
 private const val MOVE_CONTROL_INSET = 10f
-private const val MOVE_CONTROL_BAND = 68f
+private const val MOVE_CONTROL_BAND = 68f // 48 dp target plus 10 dp of inset on both sides
 
 internal data class PlacedDie(val die: Die, val center: Offset, val edge: Float) {
     val bounds get() = Rect(center.x - edge / 2, center.y - edge / 2,
         center.x + edge / 2, center.y + edge / 2)
 }
 
-internal class Tray(val area: Rect, val zone: Zone, headerHeight: Float, bottomInset: Float = 0f) {
+internal class Tray(
+    val area: Rect, val zone: Zone, headerHeight: Float, bottomInset: Float = 0f,
+    val usesMoveRail: Boolean = false
+) {
     private val viewportTop = (area.top + headerHeight).coerceAtMost(area.bottom)
-    val viewport = Rect(area.left, viewportTop, area.right, (area.bottom - bottomInset).coerceAtLeast(viewportTop))
+    private val gridRight = (area.right - if (usesMoveRail) MOVE_CONTROL_BAND else 0f).coerceAtLeast(area.left)
+    val viewport = Rect(area.left, viewportTop, gridRight, (area.bottom - bottomInset).coerceAtLeast(viewportTop))
     private val columns = if (zone == Zone.ROLL) 4 else 5
     private val gap = minOf(8f, viewport.width / (columns * 4))
     private val sideMargin = minOf(12f, viewport.width / 8)
+    private val verticalMargin = if (usesMoveRail) minOf(8f, viewport.height / 8f) else 8f
+    private val edgeCap = if (zone == Zone.ROLL) 76f else 62f
+    private val gridCap = if (usesMoveRail) minOf(edgeCap, viewport.height - 2 * verticalMargin) else edgeCap
     private val edge = ((viewport.width - 2 * sideMargin - (columns - 1) * gap) / columns)
-        .coerceIn(0f, if (zone == Zone.ROLL) 76f else 62f)
+        .coerceIn(0f, gridCap)
     private val pitch = edge + gap
-    private val verticalMargin = 8f
 
     private fun gridHeight(count: Int): Float =
         if (count == 0) 0f else ((count - 1) / columns) * pitch + edge
@@ -70,6 +76,34 @@ internal class Tray(val area: Rect, val zone: Zone, headerHeight: Float, bottomI
             PlacedDie(die, Offset(x, top + edge / 2 + row * pitch + displacement), edge)
         }
     }
+}
+
+internal fun layoutDiceTrays(width: Float, height: Float, headerHeight: Float): Pair<Tray, Tray> {
+    val trayBottom = (height - CONTROLS_HEIGHT - GAP).coerceAtLeast(0f)
+    val sideBySide = height < 360f && width >= 450f
+    val stackedHeight = (trayBottom - GAP).coerceAtLeast(0f)
+    val minimumTray = minOf(headerHeight + MOVE_CONTROL_BAND + 16f, stackedHeight / 2)
+    val reserveHeader = maxOf(headerHeight, MOVE_CONTROL_BAND)
+    val reserveGrid = Tray(Rect(0f, 0f, width, stackedHeight), Zone.KEEP, reserveHeader)
+    val reserveHeight = (reserveHeader + reserveGrid.heightFor(8))
+        .coerceIn(minimumTray, stackedHeight - minimumTray)
+    val rollHeight = (stackedHeight * .70f).coerceIn(minimumTray, stackedHeight - reserveHeight)
+    val split = (width - GAP) * .62f
+    val rollArea = if (sideBySide) Rect(0f, 0f, split, trayBottom)
+        else Rect(0f, 0f, width, rollHeight)
+    val keepArea = if (sideBySide) Rect(split + GAP, 0f, width, trayBottom)
+        else Rect(0f, minOf(rollHeight + GAP, trayBottom), width, trayBottom)
+
+    fun tray(area: Rect, zone: Zone): Tray {
+        val isRoll = zone == Zone.ROLL
+        val expanded = Tray(area, zone, if (isRoll) headerHeight else reserveHeader,
+            bottomInset = if (isRoll) MOVE_CONTROL_BAND else 0f)
+        val oneRow = if (isRoll) 4 else 5
+        return if (expanded.viewport.height >= expanded.heightFor(oneRow) && expanded.viewport.height > 0f) expanded
+        // Keep controls fully inside the panel without stealing scarce vertical room.
+        else Tray(area, zone, headerHeight, usesMoveRail = true)
+    }
+    return tray(rollArea, Zone.ROLL) to tray(keepArea, Zone.KEEP)
 }
 
 @Composable
@@ -125,21 +159,7 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
         val pixelsPerDp = density.density
         val headerHeight = with(density) { 18.sp.toDp().value } + 24f
         val controlsTop = (height - CONTROLS_HEIGHT).coerceAtLeast(0f)
-        val sideBySide = height < 360f && width >= 450f
-        val trayBottom = (controlsTop - GAP).coerceAtLeast(0f)
-        val stackedHeight = (trayBottom - GAP).coerceAtLeast(0f)
-        val minimumTray = minOf(headerHeight + MOVE_CONTROL_BAND + 16f, stackedHeight / 2)
-        val reserveGrid = Tray(Rect(0f, 0f, width, stackedHeight), Zone.KEEP, maxOf(headerHeight, MOVE_CONTROL_BAND))
-        val reserveHeight = (maxOf(headerHeight, MOVE_CONTROL_BAND) + reserveGrid.heightFor(8))
-            .coerceIn(minimumTray, stackedHeight - minimumTray)
-        val rollHeight = (stackedHeight * .70f).coerceIn(minimumTray, stackedHeight - reserveHeight)
-        val split = (width - GAP) * .62f
-        val rollArea = if (sideBySide) Rect(0f, 0f, split, trayBottom)
-            else Rect(0f, 0f, width, rollHeight)
-        val keepArea = if (sideBySide) Rect(split + GAP, 0f, width, trayBottom)
-            else Rect(0f, minOf(rollHeight + GAP, trayBottom), width, trayBottom)
-        val roll = Tray(rollArea, Zone.ROLL, headerHeight, bottomInset = MOVE_CONTROL_BAND)
-        val keep = Tray(keepArea, Zone.KEEP, maxOf(headerHeight, MOVE_CONTROL_BAND))
+        val (roll, keep) = layoutDiceTrays(width, height, headerHeight)
         val trays = listOf(roll, keep)
         val rollButton = Rect(62f, controlsTop, width - 62f, controlsTop + CONTROLS_HEIGHT)
         val minus = Rect(0f, controlsTop, 52f, controlsTop + CONTROLS_HEIGHT)
@@ -239,7 +259,7 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
                             .border(1.dp, Color(0xff454b77), RoundedCornerShape(18.dp)))
                     }
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 17.dp, end = if (isRoll) 17.dp else (MOVE_CONTROL_BAND + 5).dp, top = 10.dp, bottom = 10.dp),
+                        Modifier.fillMaxWidth().padding(start = 17.dp, end = if (isRoll && !tray.usesMoveRail) 17.dp else (MOVE_CONTROL_BAND + 5).dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Glyph(if (isRoll) R.drawable.control_dice else R.drawable.control_reserve,
