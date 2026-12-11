@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reaction_instructions">Apply a reaction when the incoming element combines with an element already applied to the target. Remove the applied element that reacted. If both Cryo and Dendro are applied, resolve with Cryo first when compatible and leave Dendro applied. Damage bonuses affect only the hit that triggered the reaction; they do not add a hit if there was no damage. The order of elements matters only for Swirl and Crystallize.</string>
+    <string name="reaction_melt_name">Melt</string>
+    <string name="reaction_melt_effect">Increase the damage that triggered the reaction by 2.</string>
+    <string name="reaction_vaporize_name">Vaporize</string>
+    <string name="reaction_vaporize_effect">Increase the damage that triggered the reaction by 2.</string>
+    <string name="reaction_overloaded_name">Overloaded</string>
+    <string name="reaction_overloaded_effect">Increase the damage that triggered the reaction by 2. If the target is the active character, their player switches to the next available character in team order. If the target is on standby, do not switch.</string>
+    <string name="reaction_frozen_name">Frozen</string>
+    <string name="reaction_frozen_effect">Increase the damage that triggered the reaction by 1. Place 1 *Frozen* counter on the affected character.\n\n*Frozen:* That character cannot use skills or techniques until the end of the round. If they take Physical or Pyro DMG before then, increase that damage by 2 and remove the counter. Otherwise remove it at the end of the round. The player can switch characters; the counter does not follow the new active character.</string>
+    <string name="reaction_swirl_name">Swirl</string>
+    <string name="reaction_swirl_effect">Apply Anemo to a character affected by Cryo, Hydro, Pyro, or Electro. The initial Anemo DMG is unchanged. Deal 1 damage of the swirled element to each other character on the target’s team. This damage applies its element and can trigger other reactions on those characters.</string>
+    <string name="reaction_crystallize_name">Crystallize</string>
+    <string name="reaction_crystallize_effect">Apply Geo to a character affected by Cryo, Hydro, Pyro, or Electro. Increase the damage that triggered the reaction by 1. Add 1 *Crystallize Shield* counter to your Combat Zone (max. 2).\n\n*Crystallize Shield:* Each counter absorbs 1 damage your active character would take; remove one counter per point absorbed. The shield stays on your side and protects the new character when you switch. It does not absorb Piercing DMG.</string>
+    <string name="reaction_superconduct_name">Superconduct</string>
+    <string name="reaction_superconduct_effect">Increase the damage that triggered the reaction by 1. If triggered by damage, deal 1 Piercing DMG to each other character on the target’s team. Piercing DMG does not apply an element or consume shields.</string>
+    <string name="reaction_electrocharged_name">Electro-Charged</string>
+    <string name="reaction_electrocharged_effect">Increase the damage that triggered the reaction by 1. If triggered by damage, deal 1 Piercing DMG to each other character on the target’s team. Piercing DMG does not apply an element or consume shields.</string>
+    <string name="reaction_burning_name">Burning</string>
+    <string name="reaction_burning_effect">Increase the damage that triggered the reaction by 1. Add 1 *Burning Flame* counter to your Summon Zone. If you already have one, add 1 Usage to the same summon (max. 2 Usages).\n\n*Burning Flame:* In the End Phase, deal 1 Pyro DMG to the opposing active character and consume 1 Usage. Remove the summon when its Usages run out. The counter occupies a summon slot and can be affected by cards that modify or remove summons.</string>
+    <string name="reaction_bloom_name">Bloom</string>
+    <string name="reaction_bloom_effect">Increase the damage that triggered the reaction by 1. Place a *Dendro Core* counter with 1 Usage in your Combat Zone. If you already have one, retain 1 Usage; it does not stack.\n\n*Dendro Core:* When your team deals Pyro or Electro DMG to the opposing active character, increase that damage by 2 and remove the counter. Hitting a standby character does not consume this effect.</string>
+    <string name="reaction_quicken_name">Quicken</string>
+    <string name="reaction_quicken_effect">Increase the damage that triggered the reaction by 1. Place a *Catalyzing Field* counter with 2 Usages in your Combat Zone. If you already have one, reset it to 2 Usages; it does not stack.\n\n*Catalyzing Field:* When your team deals Electro or Dendro DMG to the opposing active character, increase that damage by 1 and consume 1 Usage. Remove the counter when its Usages run out. Hitting a standby character does not consume this effect.</string>
+</resources>

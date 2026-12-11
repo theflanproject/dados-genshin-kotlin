@@ -1,5 +1,6 @@
 package com.flandemoras.dadosgenshin
 
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -38,14 +39,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Section(val title: String, val destination: String, val icon: Int) {
-    DICE("Dados", "Mesa de dados", R.drawable.control_dice),
-    EFFECTS("Efectos", "Selector de efectos", R.drawable.control_book),
-    HAND("Mano", "Mano", R.drawable.control_reserve),
-    REACTIONS("Reacciones", "Reacciones", R.drawable.control_book),
-    RIVAL("Rival", "Rival", R.drawable.control_dice),
-    CARD_TYPES("Tipos de carta", "Tipos de carta", R.drawable.control_book),
-    INFO("Información", "Información", R.drawable.control_info)
+private enum class Section(val title: Int, val destination: Int, val icon: Int) {
+    DICE(R.string.section_dice, R.string.destination_dice, R.drawable.control_dice),
+    EFFECTS(R.string.section_effects, R.string.destination_effects, R.drawable.control_book),
+    HAND(R.string.section_hand, R.string.section_hand, R.drawable.control_reserve),
+    REACTIONS(R.string.section_reactions, R.string.section_reactions, R.drawable.control_book),
+    RIVAL(R.string.section_rival, R.string.section_rival, R.drawable.control_dice),
+    CARD_TYPES(R.string.section_card_types, R.string.section_card_types, R.drawable.control_book),
+    INFO(R.string.section_info, R.string.section_info, R.drawable.control_info)
 }
 
 private val boardSaver = listSaver<Board, Int>(
@@ -101,7 +102,7 @@ private fun DiceApp() {
             hand = updated
             return true
         }
-        scope.launch { snackbar.showSnackbar("No se pudo guardar la Mano. Intenta de nuevo.") }
+        scope.launch { snackbar.showSnackbar(context.getString(R.string.hand_save_error)) }
         return false
     }
 
@@ -157,7 +158,7 @@ private fun DiceApp() {
                                 .padding(horizontal = 22.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Control(R.drawable.control_close, "Cerrar menú", ::closeDrawer,
+                            Control(R.drawable.control_close, stringResource(R.string.close_menu), ::closeDrawer,
                                 Modifier.align(Alignment.End))
                             Spacer(Modifier.height(14.dp))
                             Dial(Modifier.size(132.dp).background(
@@ -187,7 +188,7 @@ private fun DiceApp() {
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Glyph(item.icon, Modifier.size(26.dp), if (active) Gold else Lavender)
-                                        Text(item.destination, Modifier.weight(1f), fontWeight = FontWeight.Bold,
+                                        Text(stringResource(item.destination), Modifier.weight(1f), fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.labelLarge)
                                         Glyph(R.drawable.control_chevron, Modifier.size(14.dp))
                                     }
@@ -215,8 +216,8 @@ private fun DiceApp() {
                                 { confirmEffect(activeRun) }, ::closeEffect)
                         }
                     } else {
-                        ObservatoryHeader(section.title, trailing = if (section == Section.HAND) {
-                            { Control(R.drawable.control_book, "Abrir selector de efectos", { section = Section.EFFECTS }) }
+                        ObservatoryHeader(stringResource(section.title), trailing = if (section == Section.HAND) {
+                            { Control(R.drawable.control_book, stringResource(R.string.open_effects), { section = Section.EFFECTS }) }
                         } else null) { scope.launch { drawer.open() } }
                         when (section) {
                             Section.DICE -> {

@@ -1,0 +1,170 @@
+{
+  "332049": {
+    "note": "Na Fase Final, coloque uma cópia de Hora da Colheita em uma posição aleatória do deck físico.",
+    "steps": [
+      {}
+    ]
+  },
+  "332040": {
+    "note": "Marque todos os critérios aplicáveis; mais de um pode corresponder. Resolva as etapas nessa ordem.",
+    "steps": [
+      {
+        "label": "Local",
+        "condition": "Mesmo elemento"
+      },
+      {
+        "label": "Item",
+        "condition": "Mesmo tipo de arma"
+      },
+      {
+        "label": "Comida",
+        "condition": "Mesma afiliação"
+      }
+    ]
+  },
+  "332045": {
+    "note": "A próxima carta que você jogar que não estava no deck inicial custa 2 dados a menos.",
+    "steps": [
+      {}
+    ]
+  },
+  "321027": {
+    "note": "Resolva apenas quando o Espiritismo chegar a 0. Remova os Augúrios e coloque o Suporte escolhido diretamente na sua área de suporte.",
+    "steps": [
+      {}
+    ]
+  },
+  "322021": {
+    "note": "Ao jogar uma Comida, Local, Companheiro ou Item diferente de Maime. Uma vez por rodada; 3 usos.",
+    "steps": [
+      {}
+    ]
+  },
+  "332029": {
+    "note": "Primeiro, descarte um Suporte seu. O próximo Suporte que você jogar nesta rodada custa 1 dado a menos.",
+    "steps": [
+      {}
+    ]
+  },
+  "332060": {
+    "note": "Em seguida, fortaleça as 2 cartas de maior custo atual na sua mão física.",
+    "steps": [
+      {}
+    ]
+  },
+  "332061": {
+    "note": "Custo original 3, sem talentos. Se a Legião estiver fortalecida, fortaleça as 3 cartas de maior custo atual na sua mão física.",
+    "steps": [
+      {}
+    ]
+  },
+  "322027": {
+    "note": "Resolva apenas ao aplicar o efeito da rodada. Adicione o Suporte gerado à Mão; ao jogá-lo, resolva o seu efeito.",
+    "steps": [
+      {}
+    ]
+  },
+  "321029": {
+    "note": "Este botão resolve o efeito ao entrar em jogo. O outro efeito age nas invocações que já estão na mesa.",
+    "steps": [
+      {}
+    ]
+  },
+  "322029": {
+    "note": "Resolva ao entrar em jogo e quando uma reação sua desencadear o efeito.",
+    "steps": [
+      {}
+    ]
+  },
+  "111159": {
+    "note": "Resolva quando qualquer jogador desencadear uma reação Cryo. Use apenas os quatro pratos especiais.",
+    "steps": [
+      {}
+    ]
+  },
+  "321040": {
+    "note": "Gere cinco Eventos e distribua-os aleatoriamente no deck físico. Não os adicione à Mão.",
+    "steps": [
+      {}
+    ]
+  },
+  "321042": {
+    "note": "Um ao entrar. Na Fase Final, um por dado restante recolhido (0–2); cada sorteio é independente.",
+    "steps": [
+      {}
+    ]
+  },
+  "301044": {
+    "note": "Coloque as cartas em posições aleatórias no deck físico e só depois compre a mesma quantidade do deck. A cada 4 pontos de experiência, aumente a quantidade em 1, até 5 no total.",
+    "steps": [
+      {}
+    ]
+  },
+  "302212": {
+    "note": "Restabeleça a possibilidade de ambos os jogadores usarem uma Lenda Arcana.",
+    "steps": [
+      {}
+    ]
+  },
+  "302210": {
+    "note": "No fim de cada uma das próximas 3 rodadas. Toque uma vez por resolução.",
+    "steps": [
+      {}
+    ]
+  },
+  "302213": {
+    "note": "Informe os espaços de suporte livres (0–4) para cada lado. Sorteie separadamente para cada lado, sem repetir cartas no mesmo lado. Coloque-as diretamente nas duas áreas.",
+    "steps": [
+      {}
+    ]
+  },
+  "302211": {
+    "steps": [
+      {
+        "note": "Copie as 3 primeiras cartas do deck adversário e adicione as cópias à sua mão física. Não as retire do deck adversário nem sorteie cartas do catálogo."
+      }
+    ]
+  },
+  "215161": {
+    "steps": [
+      {
+        "note": "Se a mão adversária tiver pelo menos tantas cartas quanto a sua, sorteie até 2 posições diferentes nessa mão e copie as cartas sem removê-las. Uma vez por rodada. Não sorteie cartas do catálogo."
+      }
+    ]
+  },
+  "332015": {
+    "note": "Para priorizar uma invocação diferente, marque os Hilichurls que já estão em jogo.",
+    "steps": [
+      {}
+    ]
+  },
+  "332016": {
+    "note": "Marque os tipos de emboscada que já estão ativos no campo adversário para priorizar um diferente. São estados, não cartas para a mão.",
+    "steps": [
+      {}
+    ]
+  },
+  "2201": {
+    "note": "Escolha a habilidade: uma imitação para a primeira, duas para a segunda. Após cada sorteio, atualize os tipos em jogo para priorizar tipos novos.",
+    "steps": [
+      {}
+    ],
+    "title": "Oceanid · Imitações"
+  },
+  "1609": {
+    "note": "Use este fluxo sem o Talento. Com o Talento equipado, use Tingido em Cinco Cores.",
+    "steps": [
+      {}
+    ],
+    "title": "Chiori · Mangas Esvoaçantes"
+  },
+  "216091": {
+    "note": "Invoque também Tamoto (116094) separadamente; ela não faz parte das opções.",
+    "steps": [
+      {}
+    ]
+  },
+  "1315": {
+    "title": "Mavuika · Momento Nomeado"
+  }
+}

@@ -1,5 +1,6 @@
 package com.flandemoras.dadosgenshin
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -218,7 +219,7 @@ internal fun ObservatoryHeader(title: String, close: Boolean = false, trailing: 
         ) {
             Control(
                 if (close) R.drawable.control_close else R.drawable.control_menu,
-                if (close) "Cerrar carta" else "Menú",
+                if (close) stringResource(R.string.close_card) else stringResource(R.string.open_menu),
                 onAction
             )
             Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = 31.sp)

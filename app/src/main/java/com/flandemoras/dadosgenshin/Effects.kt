@@ -41,13 +41,28 @@ internal fun loadEffects(context: Context): EffectCatalog {
     }
     val pools = root.getJSONObject("pools")
     val sourceEffects = root.getJSONObject("effects")
+    val language = context.getString(R.string.content_language)
+    val localizedEffects = when (language) {
+        "en", "pt" -> JSONObject(context.assets.open("selector/effects-$language.json")
+            .bufferedReader().use { it.readText() })
+        else -> JSONObject()
+    }
+
     val effects = sourceEffects.keys().asSequence().associate { key ->
         val effect = sourceEffects.getJSONObject(key)
         val steps = effect.getJSONArray("steps")
+        val translated = localizedEffects.optJSONObject(key)
+        val translatedSteps = translated?.optJSONArray("steps")
         val id = key.toInt()
-        id to CardEffect(id, effect.optional("nameEs") ?: cards.getValue(id).name,
+        val card = cards.getValue(id)
+        val title = translated?.optional("title")
+            ?: if (language == "en") card.english.ifBlank { card.name }
+            else effect.optional("nameEs") ?: card.name
+        id to CardEffect(id, title,
             List(steps.length()) { index ->
                 val step = steps.getJSONObject(index)
+                val translation = translatedSteps?.optJSONObject(index)
+                fun ui(field: String): String? = translation?.optional(field) ?: step.optional(field)
                 EffectStep(step.getString("mode"), step.optional("pool")?.let { pools.getJSONArray(it).ids() }.orEmpty(),
                     step.optInt("show", step.optInt("count")), step.optInt("take"),
                     when (step.optional("destination")) {
@@ -60,9 +75,9 @@ internal fun loadEffects(context: Context): EffectCatalog {
                         else -> error("Destino desconocido")
                     },
                     step.optBoolean("fixed"), step.optBoolean("allowsRepeats"), step.optBoolean("preferAbsent"),
-                    step.optJSONArray("additionalFixed")?.ids().orEmpty(), step.optional("label"),
-                    step.optional("condition"), step.optional("selector"), step.optional("note"))
-            }, effect.optional("note"))
+                    step.optJSONArray("additionalFixed")?.ids().orEmpty(), ui("label"),
+                    ui("condition"), step.optional("selector"), ui("note"))
+            }, translated?.optional("note") ?: effect.optional("note"))
     }
     return EffectCatalog(cards, effects)
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="info_fan_title">Projeto de fãs não oficial</string>
+    <string name="info_fan_body">Aplicativo gratuito e sem fins lucrativos para acompanhar partidas de Chamado Sagrado dos Sete na mesa. Não é um produto oficial nem tem afiliação, patrocínio ou endosso da HoYoverse.</string>
+    <string name="info_ip_title">Propriedade intelectual</string>
+    <string name="info_ip_body">Genshin Impact, Chamado Sagrado dos Sete, seus personagens, ilustrações oficiais, ícones, símbolos, textos originais e marcas pertencem à HoYoverse e aos respectivos titulares. Todos os direitos reservados. O aplicativo não reivindica direitos sobre esses materiais.</string>
+    <string name="info_credits_title">Créditos do projeto</string>
+    <string name="info_credits_body">Aplicativo independente da FlanSoft. Ellie criou o catálogo de cartas feito por fãs que inspirou o projeto. Suas contribuições são creditadas separadamente dos recursos oficiais de Genshin Impact.</string>
+    <string name="info_font_title">Tipografia</string>
+    <string name="info_font_body">HYWenHei-85W é uma fonte da Hanyi Fonts. Os direitos sobre a fonte e outras obras de terceiros pertencem aos respectivos titulares.</string>
+    <string name="info_privacy">Política de privacidade</string>
+    <string name="info_support">Flan Project no Ko-fi</string>
+    <string name="info_open_browser">Abrir no navegador</string>
+    <string name="info_browser_unavailable">Nenhum navegador está disponível.</string>
+</resources>

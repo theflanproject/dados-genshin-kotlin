@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="info_fan_title">Proyecto de fans no oficial</string>
+    <string name="info_fan_body">Aplicación gratuita y sin ánimo de lucro para acompañar partidas de Invocación de los Sabios en mesa. No es un producto oficial ni está afiliada, patrocinada o avalada por HoYoverse.</string>
+    <string name="info_ip_title">Propiedad intelectual</string>
+    <string name="info_ip_body">Genshin Impact, Invocación de los Sabios, sus personajes, ilustraciones oficiales, iconos, símbolos, textos originales y marcas pertenecen a HoYoverse y a sus respectivos titulares. Todos los derechos reservados. La aplicación no reclama derechos sobre esos materiales.</string>
+    <string name="info_credits_title">Créditos del proyecto</string>
+    <string name="info_credits_body">Aplicación independiente de FlanSoft. Ellie creó el catálogo de cartas de fans que inspiró el proyecto. Sus aportaciones se acreditan por separado de los recursos oficiales de Genshin Impact.</string>
+    <string name="info_font_title">Tipografía</string>
+    <string name="info_font_body">HYWenHei-85W es una tipografía de Hanyi Fonts. Los derechos de la fuente y de las demás obras de terceros corresponden a sus titulares.</string>
+    <string name="info_privacy">Política de privacidad</string>
+    <string name="info_support">Ko-fi de Flan Project</string>
+    <string name="info_open_browser">Abrir en el navegador</string>
+    <string name="info_browser_unavailable">No hay un navegador disponible.</string>
+</resources>

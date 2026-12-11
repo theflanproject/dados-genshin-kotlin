@@ -13,6 +13,8 @@ Consulta [COPYRIGHT.md](COPYRIGHT.md) para los créditos completos, incluida la 
 
 Las versiones 0.1.x siguen disponibles como preliminares.
 
+La interfaz sigue el idioma del dispositivo: español, inglés o portugués de Brasil (inglés como idioma predeterminado). También se traducen las guías de reacciones y tipos de carta, y las indicaciones del selector. Las imágenes de las cartas conservan el arte y el texto del catálogo físico en español; los nombres de las cartas aparecen en inglés cuando el catálogo aporta ese nombre y la interfaz está en inglés.
+
 ## Uso
 
 - **Dados.** «+» añade un dado Omni. Tócalo para avanzar una cara o arrástralo entre Bolsa y Reserva. «Tirar» cambia los dados de la Bolsa. Un toque en «−» quita el último dado activo. Mantén «−» pulsado y suéltalo para vaciar las dos bandejas. Arrastra un dado al botón central para borrarlo. Las flechas trasladan todos los dados de un panel al otro. Las acciones de accesibilidad de cada dado permiten cambiarlo, moverlo o borrarlo.

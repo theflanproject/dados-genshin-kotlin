@@ -1,5 +1,6 @@
 package com.flandemoras.dadosgenshin
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -52,7 +53,7 @@ internal fun RivalScreen(connection: RivalConnection, onProfile: () -> Unit, onD
         try {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            notice = "Abre Ajustes de Android para revisar Bluetooth y dispositivos cercanos."
+            notice = context.getString(R.string.bt_open_android)
         }
     }
 
@@ -61,21 +62,21 @@ internal fun RivalScreen(connection: RivalConnection, onProfile: () -> Unit, onD
         offerSettings = false
         enableBluetooth = false
         if (adapter == null) {
-            notice = "Este dispositivo no tiene Bluetooth."
+            notice = context.getString(R.string.bt_not_supported)
             return
         }
         try {
             if (!adapter.isEnabled) {
-                notice = "Bluetooth está apagado. Enciéndelo para jugar con un rival."
+                notice = context.getString(R.string.bt_disabled)
                 enableBluetooth = true
                 return
             }
             when (action) {
                 RivalAction.HOST -> connection.host(adapter)
-                RivalAction.JOIN -> devices = adapter.bondedDevices.sortedBy { it.displayName() }
+                RivalAction.JOIN -> devices = adapter.bondedDevices.sortedBy { it.displayName(context.getString(R.string.bt_device)) }
             }
         } catch (_: SecurityException) {
-            notice = "Concede el permiso de dispositivos cercanos para conectar con un rival."
+            notice = context.getString(R.string.bt_grant_nearby)
             offerSettings = true
         }
     }
@@ -85,7 +86,7 @@ internal fun RivalScreen(connection: RivalConnection, onProfile: () -> Unit, onD
         pending = null
         if (granted && action != null) proceed(action)
         else {
-            notice = "Permiso denegado. Puedes jugar en solitario. Para conectar con un rival, concede Dispositivos cercanos."
+            notice = context.getString(R.string.bt_permission_denied)
             offerSettings = true
         }
     }
@@ -104,32 +105,33 @@ internal fun RivalScreen(connection: RivalConnection, onProfile: () -> Unit, onD
         contentPadding = PaddingValues(22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { RivalButton("Configurar perfil", onProfile) }
+        item { RivalButton(stringResource(R.string.profile_settings), onProfile) }
         notice?.let { message ->
             item {
                 RivalStatus(message)
                 if (offerSettings) {
-                    RivalButton("Permisos de la app") {
+                    RivalButton(stringResource(R.string.app_permissions)) {
                         openSystem(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", context.packageName, null)))
                     }
                 }
                 if (enableBluetooth) {
-                    RivalButton("Encender Bluetooth") { openSystem(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
+                    RivalButton(stringResource(R.string.bt_turn_on)) { openSystem(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
                 }
             }
         }
         val paired = devices
         if (paired != null) {
             item {
-                RivalStatus(if (paired.isEmpty()) "Vincula el otro dispositivo en Ajustes de Bluetooth."
-                    else "Elige el dispositivo que abrió Crear partida.")
+                RivalStatus(if (paired.isEmpty()) stringResource(R.string.rival_pair)
+                    else stringResource(R.string.rival_choose_host))
             }
             items(paired, key = { it.address }) { peer ->
+                val fallback = stringResource(R.string.bt_device)
                 val label = try {
-                    peer.displayName()
+                    peer.displayName(fallback)
                 } catch (_: SecurityException) {
-                    "Dispositivo Bluetooth"
+                    fallback
                 }
                 RivalButton(label) {
                     devices = null
@@ -138,41 +140,41 @@ internal fun RivalScreen(connection: RivalConnection, onProfile: () -> Unit, onD
                 }
             }
             item {
-                RivalButton("Ajustes de Bluetooth") { openSystem(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
-                RivalButton("Actualizar dispositivos") { begin(RivalAction.JOIN) }
-                RivalButton("Cancelar") { devices = null }
+                RivalButton(stringResource(R.string.bt_settings)) { openSystem(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                RivalButton(stringResource(R.string.bt_refresh)) { begin(RivalAction.JOIN) }
+                RivalButton(stringResource(R.string.cancel)) { devices = null }
             }
         } else {
             when (val state = connection.state) {
                 RivalState.Idle, is RivalState.Disconnected -> {
                     if (state is RivalState.Disconnected) {
-                        item { RivalStatus("Rival desconectado. ${state.detail}") }
+                        item { RivalStatus(stringResource(R.string.rival_disconnected_detail, stringResource(state.detail))) }
                     }
                     item {
-                        RivalStatus("Vinculen los dos dispositivos en Bluetooth. Uno crea la partida y el otro se une. Por Bluetooth se comparten el apodo, el color y los conteos de Bolsa y Reserva.")
+                        RivalStatus(stringResource(R.string.rival_intro))
                     }
-                    item { GoldButton(R.drawable.control_plus, "Crear partida", { begin(RivalAction.HOST) }, Modifier.fillMaxWidth()) }
-                    item { RivalButton("Unirse") { begin(RivalAction.JOIN) } }
-                    item { RivalButton("Ajustes de Bluetooth") { openSystem(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } }
+                    item { GoldButton(R.drawable.control_plus, stringResource(R.string.rival_create), { begin(RivalAction.HOST) }, Modifier.fillMaxWidth()) }
+                    item { RivalButton(stringResource(R.string.rival_join)) { begin(RivalAction.JOIN) } }
+                    item { RivalButton(stringResource(R.string.bt_settings)) { openSystem(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } }
                 }
                 RivalState.Hosting -> item {
-                    RivalStatus("Esperando a un rival. En el otro dispositivo, elige Unirse.")
-                    RivalButton("Cancelar") { connection.cancel() }
+                    RivalStatus(stringResource(R.string.rival_wait))
+                    RivalButton(stringResource(R.string.cancel)) { connection.cancel() }
                 }
                 is RivalState.Approval -> item {
-                    RivalStatus("${state.peer} quiere unirse.")
-                    GoldButton(R.drawable.control_check, "Aceptar rival", connection::accept, Modifier.fillMaxWidth())
-                    RivalButton("Rechazar rival") { connection.cancel() }
+                    RivalStatus(stringResource(R.string.rival_wants_join, state.peer.ifBlank { stringResource(R.string.bt_device) }))
+                    GoldButton(R.drawable.control_check, stringResource(R.string.rival_accept), connection::accept, Modifier.fillMaxWidth())
+                    RivalButton(stringResource(R.string.rival_reject)) { connection.cancel() }
                 }
                 is RivalState.Connecting -> item {
-                    RivalStatus(state.hint)
-                    RivalButton("Cancelar") { connection.cancel() }
+                    RivalStatus(stringResource(state.hint))
+                    RivalButton(stringResource(R.string.cancel)) { connection.cancel() }
                 }
                 is RivalState.Connected -> item {
-                    RivalStatus("Rival conectado")
+                    RivalStatus(stringResource(R.string.rival_connected))
                     ProfileName(state.snapshot.profile)
-                    GoldButton(R.drawable.control_dice, "Volver a Dados", onDice, Modifier.fillMaxWidth())
-                    RivalButton("Desconectar") { connection.cancel() }
+                    GoldButton(R.drawable.control_dice, stringResource(R.string.rival_back), onDice, Modifier.fillMaxWidth())
+                    RivalButton(stringResource(R.string.rival_disconnect)) { connection.cancel() }
                 }
             }
         }
@@ -185,17 +187,17 @@ internal fun RivalHeader(state: RivalState, onClick: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp)
             .heightIn(min = 48.dp).framed(radius = 12)
-            .clickable(role = Role.Button, onClickLabel = "Abrir Rival", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.rival_open), onClick = onClick)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         if (state is RivalState.Connected) {
             ProfileName(state.snapshot.profile)
             val counts = state.snapshot.counts
-            Text("Bolsa ${counts.bag} · Reserva ${counts.reserve}",
+            Text(stringResource(R.string.rival_counts, counts.bag, counts.reserve),
                 color = Lavender, style = MaterialTheme.typography.bodyMedium)
         } else {
-            Text("Rival desconectado", color = Lavender, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.rival_disconnected), color = Lavender, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

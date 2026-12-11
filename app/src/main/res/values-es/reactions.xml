@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reaction_instructions">Aplica la reacción al combinar el elemento nuevo con el que ya tiene aplicado el objetivo. Retira el elemento aplicado que reaccionó. Si tenía Cryo y Dendro a la vez, la reacción se resuelve primero con Cryo cuando sea compatible y Dendro permanece aplicado. Los aumentos de daño solo modifican el daño que causó la reacción: no añaden un golpe si no hubo daño. Salvo en Torbellino y Cristalización, el orden de los elementos no cambia la reacción.</string>
+    <string name="reaction_melt_name">Derretido</string>
+    <string name="reaction_melt_effect">El daño que causa esta reacción aumenta en 2.</string>
+    <string name="reaction_vaporize_name">Vaporización</string>
+    <string name="reaction_vaporize_effect">El daño que causa esta reacción aumenta en 2.</string>
+    <string name="reaction_overloaded_name">Sobrecarga</string>
+    <string name="reaction_overloaded_effect">El daño que causa esta reacción aumenta en 2. Si el objetivo es el personaje en combate, su jugador cambia al siguiente personaje disponible en el orden de su equipo. Si el objetivo está en reserva, no hay cambio.</string>
+    <string name="reaction_frozen_name">Congelación</string>
+    <string name="reaction_frozen_effect">El daño que causa esta reacción aumenta en 1. Coloca 1 contador de *Congelado* sobre el personaje afectado.\n\n*Congelado:* ese personaje no puede usar habilidades ni técnicas hasta el final de la ronda. Si antes recibe Daño Físico o Daño Pyro, aumenta ese daño en 2 y retira el contador. Si no se rompe antes, retíralo al finalizar la ronda. El jugador puede cambiar de personaje; el contador no se transfiere al nuevo personaje en combate.</string>
+    <string name="reaction_swirl_name">Torbellino</string>
+    <string name="reaction_swirl_effect">Aplica Anemo a un personaje afectado por Cryo, Hydro, Pyro o Electro. El daño Anemo inicial no aumenta. Inflige 1 pt. de daño del elemento dispersado a cada uno de los demás personajes del equipo del objetivo. Este daño aplica su elemento y puede causar otras reacciones en esos personajes.</string>
+    <string name="reaction_crystallize_name">Cristalización</string>
+    <string name="reaction_crystallize_effect">Aplica Geo a un personaje afectado por Cryo, Hydro, Pyro o Electro. El daño que causa esta reacción aumenta en 1. Añade 1 contador de *Escudo de Cristalización* a tu zona de combate (máx. 2).\n\n*Escudo de Cristalización:* cada contador absorbe 1 pt. de daño que recibiría tu personaje en combate; retira un contador por cada punto absorbido. El escudo permanece en tu campo y protege al nuevo personaje si cambias. No absorbe Daño Penetrante.</string>
+    <string name="reaction_superconduct_name">Superconductor</string>
+    <string name="reaction_superconduct_effect">El daño que causa esta reacción aumenta en 1. Si se activó al infligir daño, inflige además 1 pt. de Daño Penetrante a cada uno de los demás personajes del equipo del objetivo. El Daño Penetrante no aplica elemento ni consume escudos.</string>
+    <string name="reaction_electrocharged_name">Electrocargado</string>
+    <string name="reaction_electrocharged_effect">El daño que causa esta reacción aumenta en 1. Si se activó al infligir daño, inflige además 1 pt. de Daño Penetrante a cada uno de los demás personajes del equipo del objetivo. El Daño Penetrante no aplica elemento ni consume escudos.</string>
+    <string name="reaction_burning_name">Quemadura</string>
+    <string name="reaction_burning_effect">El daño que causa esta reacción aumenta en 1. Añade 1 contador de *Llama ardiente* a tu zona de invocaciones. Si ya tienes una, añade 1 uso a la misma invocación (máx. 2 usos).\n\n*Llama ardiente:* en la fase final, inflige 1 pt. de Daño Pyro al personaje en combate enemigo y consume 1 uso. Retira la invocación cuando se quede sin usos. El contador ocupa un espacio de invocación y puede verse afectado por cartas que modifican o retiran invocaciones.</string>
+    <string name="reaction_bloom_name">Florecimiento</string>
+    <string name="reaction_bloom_effect">El daño que causa esta reacción aumenta en 1. Coloca un contador de *Núcleo Dendro* en tu zona de combate con 1 uso. Si ya tienes uno, conserva 1 uso; no se acumula.\n\n*Núcleo Dendro:* cuando tu equipo inflija Daño Pyro o Electro al personaje en combate enemigo, aumenta ese daño en 2 y retira el contador. Un golpe a un personaje en reserva no consume este efecto.</string>
+    <string name="reaction_quicken_name">Catalización</string>
+    <string name="reaction_quicken_effect">El daño que causa esta reacción aumenta en 1. Coloca un contador de *Campo catalítico* en tu zona de combate con 2 usos. Si ya tienes uno, vuelve a dejarlo en 2 usos; no se acumula.\n\n*Campo catalítico:* cuando tu equipo inflija Daño Electro o Dendro al personaje en combate enemigo, aumenta ese daño en 1 y consume 1 uso. Retira el contador al agotar sus usos. Un golpe a un personaje en reserva no consume este efecto.</string>
+</resources>

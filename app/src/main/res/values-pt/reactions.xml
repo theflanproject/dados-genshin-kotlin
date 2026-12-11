@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reaction_instructions">Aplique a reação ao combinar o novo elemento com um que já esteja aplicado ao alvo. Remova o elemento aplicado que reagiu. Se Cryo e Dendro estiverem aplicados ao mesmo tempo, resolva primeiro com Cryo quando for compatível e mantenha Dendro. O bônus só aumenta o Dano que desencadeou a reação e não acrescenta um golpe se não houve Dano. Apenas em Redemoinho e Cristalização a ordem dos elementos importa.</string>
+    <string name="reaction_melt_name">Fusão</string>
+    <string name="reaction_melt_effect">Aumente em 2 o Dano que desencadeou a reação.</string>
+    <string name="reaction_vaporize_name">Vaporizar</string>
+    <string name="reaction_vaporize_effect">Aumente em 2 o Dano que desencadeou a reação.</string>
+    <string name="reaction_overloaded_name">Sobrecarga</string>
+    <string name="reaction_overloaded_effect">Aumente em 2 o Dano que desencadeou a reação. Se o alvo for o personagem ativo, seu jogador troca para o próximo personagem disponível na ordem da equipe. Se o alvo estiver na reserva, não há troca.</string>
+    <string name="reaction_frozen_name">Congelamento</string>
+    <string name="reaction_frozen_effect">Aumente em 1 o Dano que desencadeou a reação. Coloque 1 marcador de *Congelado* sobre o personagem afetado.\n\n*Congelado:* o personagem não pode usar habilidades nem técnicas até o fim da rodada. Se receber Dano Físico ou Pyro antes disso, aumente esse Dano em 2 e remova o marcador. Caso contrário, remova-o no fim da rodada. O jogador pode trocar de personagem; o marcador não passa para o novo personagem ativo.</string>
+    <string name="reaction_swirl_name">Redemoinho</string>
+    <string name="reaction_swirl_effect">Aplique Anemo a um personagem afetado por Cryo, Hydro, Pyro ou Electro. O Dano Anemo inicial não aumenta. Inflija 1 pt. de Dano do elemento dispersado a cada um dos outros personagens da equipe do alvo. Esse Dano aplica o elemento e pode desencadear outras reações nesses personagens.</string>
+    <string name="reaction_crystallize_name">Cristalização</string>
+    <string name="reaction_crystallize_effect">Aplique Geo a um personagem afetado por Cryo, Hydro, Pyro ou Electro. Aumente em 1 o Dano que desencadeou a reação. Adicione 1 marcador de *Escudo de Cristalização* à sua área de combate (máx. 2).\n\n*Escudo de Cristalização:* cada marcador absorve 1 pt. de Dano que seu personagem ativo receberia. Remova um marcador por ponto absorvido. O escudo permanece na sua área e protege o novo personagem se você trocar. Não absorve Dano Perfurante.</string>
+    <string name="reaction_superconduct_name">Supercondutor</string>
+    <string name="reaction_superconduct_effect">Aumente em 1 o Dano que desencadeou a reação. Se a reação for desencadeada por Dano, inflija também 1 pt. de Dano Perfurante a cada um dos outros personagens da equipe do alvo. Dano Perfurante não aplica elemento nem consome escudos.</string>
+    <string name="reaction_electrocharged_name">Eletricamente Carregado</string>
+    <string name="reaction_electrocharged_effect">Aumente em 1 o Dano que desencadeou a reação. Se a reação for desencadeada por Dano, inflija também 1 pt. de Dano Perfurante a cada um dos outros personagens da equipe do alvo. Dano Perfurante não aplica elemento nem consome escudos.</string>
+    <string name="reaction_burning_name">Queimadura</string>
+    <string name="reaction_burning_effect">Aumente em 1 o Dano que desencadeou a reação. Adicione 1 marcador de *Chama Ardente* à sua área de invocações. Se já tiver uma, adicione 1 uso à mesma invocação (máx. 2 usos).\n\n*Chama Ardente:* na Fase Final, inflija 1 pt. de Dano Pyro ao personagem ativo adversário e consuma 1 uso. Remova a invocação quando os usos acabarem. O marcador ocupa um espaço de invocação e pode ser afetado por cartas que modificam ou removem invocações.</string>
+    <string name="reaction_bloom_name">Florescimento</string>
+    <string name="reaction_bloom_effect">Aumente em 1 o Dano que desencadeou a reação. Coloque um marcador de *Núcleo Dendro* na sua área de combate com 1 uso. Se já tiver um, mantenha 1 uso; não acumula.\n\n*Núcleo Dendro:* quando sua equipe infligir Dano Pyro ou Electro ao personagem ativo adversário, aumente esse Dano em 2 e remova o marcador. Atingir um personagem na reserva não consome o efeito.</string>
+    <string name="reaction_quicken_name">Aceleração</string>
+    <string name="reaction_quicken_effect">Aumente em 1 o Dano que desencadeou a reação. Coloque um marcador de *Campo Catalisador* na sua área de combate com 2 usos. Se já tiver um, volte a 2 usos; não acumula.\n\n*Campo Catalisador:* quando sua equipe infligir Dano Electro ou Dendro ao personagem ativo adversário, aumente esse Dano em 1 e consuma 1 uso. Remova o marcador quando os usos acabarem. Atingir um personagem na reserva não consome o efeito.</string>
+</resources>

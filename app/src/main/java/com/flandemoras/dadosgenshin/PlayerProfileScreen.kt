@@ -1,5 +1,6 @@
 package com.flandemoras.dadosgenshin
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -43,15 +44,15 @@ internal fun PlayerProfileDialog(profile: PlayerProfile, onDismiss: () -> Unit, 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Ink,
-        title = { Text("Perfil de jugador") },
+        title = { Text(stringResource(R.string.profile_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     name,
                     { name = if (it.length <= 512) it else cleanNickname(it.take(512)) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Apodo") },
-                    supportingText = { Text("Opcional · hasta 24 caracteres") },
+                    label = { Text(stringResource(R.string.profile_nickname)) },
+                    supportingText = { Text(stringResource(R.string.profile_optional)) },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Default),
                     singleLine = true
                 )
@@ -66,23 +67,30 @@ internal fun PlayerProfileDialog(profile: PlayerProfile, onDismiss: () -> Unit, 
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             RadioButton(selected, onClick = null)
-                            Text(color.label, color = Color(color.argb))
+                            Text(stringResource(when (color) {
+                                ProfileColor.IVORY -> R.string.profile_ivory
+                                ProfileColor.GOLD -> R.string.profile_gold
+                                ProfileColor.AQUA -> R.string.profile_aqua
+                                ProfileColor.SKY -> R.string.profile_sky
+                                ProfileColor.LILAC -> R.string.profile_lilac
+                                ProfileColor.PINK -> R.string.profile_pink
+                            }), color = Color(color.argb))
                         }
                     }
                 }
-                Text("Vista previa", color = Cream)
+                Text(stringResource(R.string.profile_preview), color = Cream)
                 ProfileName(preview)
             }
         },
-        confirmButton = { TextButton({ onSave(preview) }) { Text("Guardar") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancelar") } }
+        confirmButton = { TextButton({ onSave(preview) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
 @Composable
 internal fun ProfileName(profile: PlayerProfile) {
     Text(
-        profile.label,
+        profile.name.ifEmpty { stringResource(R.string.section_rival) },
         color = Color(profile.color.argb),
         style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Default),
         maxLines = 1,

@@ -21,9 +21,9 @@ internal sealed interface RivalState {
     data object Idle : RivalState
     data object Hosting : RivalState
     data class Approval(val peer: String) : RivalState
-    data class Connecting(val hint: String) : RivalState
+    data class Connecting(val hint: Int) : RivalState
     data class Connected(val snapshot: RivalSnapshot) : RivalState
-    data class Disconnected(val detail: String) : RivalState
+    data class Disconnected(val detail: Int) : RivalState
 }
 
 private val SERVICE_UUID = mapOf(
@@ -82,21 +82,21 @@ internal class RivalConnection(private val scope: CoroutineScope, initial: Rival
     }
 
     fun host(adapter: BluetoothAdapter) {
-        start(RivalState.Hosting, 90_000, "Nadie se unió a la partida.") { session ->
+        start(RivalState.Hosting, 90_000, R.string.rival_no_join) { session ->
             val (socket, protocol) = listen(session, adapter)
             val peer = withContext(Dispatchers.IO) { socket.remoteDevice.displayName() }
             state = RivalState.Approval(peer)
-            arm(session, 30_000, "Venció el tiempo para aceptar al rival.")
+            arm(session, 30_000, R.string.rival_accept_timeout)
             session.approval.await()
-            state = RivalState.Connecting("Esperando los conteos del rival…")
-            arm(session, 15_000, "El rival no envió sus conteos.")
+            state = RivalState.Connecting(R.string.rival_waiting_counts)
+            arm(session, 15_000, R.string.rival_no_counts)
             exchange(session, socket, protocol, host = true)
         }
     }
 
     fun join(device: BluetoothDevice) {
-        start(RivalState.Connecting("Conectando con el anfitrión…"), 45_000,
-            "Abre Crear partida en el otro dispositivo y vuelve a intentar.") { session ->
+        start(RivalState.Connecting(R.string.rival_connecting), 45_000,
+            R.string.rival_create_retry) { session ->
             val (socket, protocol) = withContext(Dispatchers.IO) {
                 try {
                     connect(session, device, RivalProtocol.PROFILE) to RivalProtocol.PROFILE
@@ -104,8 +104,8 @@ internal class RivalConnection(private val scope: CoroutineScope, initial: Rival
                     connect(session, device, RivalProtocol.LEGACY) to RivalProtocol.LEGACY
                 }
             }
-            state = RivalState.Connecting("Esperando que el anfitrión acepte…")
-            arm(session, 40_000, "El anfitrión no aceptó a tiempo.")
+            state = RivalState.Connecting(R.string.rival_waiting_host)
+            arm(session, 40_000, R.string.rival_host_timeout)
             exchange(session, socket, protocol, host = false)
         }
     }
@@ -179,7 +179,7 @@ internal class RivalConnection(private val scope: CoroutineScope, initial: Rival
     }
 
     private fun start(
-        initial: RivalState, timeout: Long, timeoutMessage: String,
+        initial: RivalState, timeout: Long, timeoutMessage: Int,
         run: suspend (RivalSession) -> Unit
     ) {
         cancel()
@@ -193,18 +193,18 @@ internal class RivalConnection(private val scope: CoroutineScope, initial: Rival
             } catch (error: CancellationException) {
                 throw error
             } catch (_: SecurityException) {
-                if (active === session) finish(RivalState.Disconnected("Revisa el permiso de dispositivos cercanos."))
+                if (active === session) finish(RivalState.Disconnected(R.string.rival_check_permissions))
             } catch (_: IOException) {
                 if (active === session) {
-                    val message = if (state is RivalState.Connected) "Se perdió el enlace Bluetooth."
-                    else "No se completó la conexión. Revisa Bluetooth y vuelve a intentar."
+                    val message = if (state is RivalState.Connected) R.string.rival_connection_lost
+                    else R.string.rival_connection_failure
                     finish(RivalState.Disconnected(message))
                 }
             }
         }
     }
 
-    private fun arm(session: RivalSession, timeout: Long, message: String) {
+    private fun arm(session: RivalSession, timeout: Long, message: Int) {
         session.deadline?.cancel()
         session.deadline = scope.launch {
             delay(timeout)
@@ -270,4 +270,4 @@ internal class RivalConnection(private val scope: CoroutineScope, initial: Rival
 }
 
 @SuppressLint("MissingPermission")
-internal fun BluetoothDevice.displayName(): String = name?.takeIf(String::isNotBlank) ?: "Dispositivo Bluetooth"
+internal fun BluetoothDevice.displayName(fallback: String = ""): String = name?.takeIf(String::isNotBlank) ?: fallback

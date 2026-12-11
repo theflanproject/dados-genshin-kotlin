@@ -1,5 +1,6 @@
 package com.flandemoras.dadosgenshin
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -61,6 +62,7 @@ fun HarvestScreen(
     options: List<Food>, selected: Int, confirmed: Int, onDraw: () -> Unit,
     onSelect: (Int) -> Unit, onConfirm: () -> Unit, onOpen: (Int) -> Unit
 ) {
+    val confirmedLabel = stringResource(R.string.card_confirmed)
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().selectableGroup(),
@@ -79,7 +81,7 @@ fun HarvestScreen(
                         Modifier.fillMaxWidth().heightIn(min = 130.dp)
                             .selectable(chosen, role = Role.RadioButton, onClick = { onSelect(food.id) })
                             .semantics {
-                                if (food.id == confirmed) stateDescription = "Elección confirmada"
+                                if (food.id == confirmed) stateDescription = confirmedLabel
                             }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -94,7 +96,7 @@ fun HarvestScreen(
                             Spacer(Modifier.height(53.dp))
                         }
                     }
-                    Control(R.drawable.control_expand, "Ver carta de ${food.name}", { onOpen(food.id) },
+                    Control(R.drawable.control_expand, stringResource(R.string.show_food, food.name), { onOpen(food.id) },
                         Modifier.align(Alignment.BottomStart).padding(start = 100.dp, bottom = 10.dp))
                     Box(
                         Modifier.align(Alignment.TopEnd).padding(12.dp).size(23.dp)
@@ -112,9 +114,9 @@ fun HarvestScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Control(R.drawable.control_refresh, "Sortear comidas", onDraw)
+            Control(R.drawable.control_refresh, stringResource(R.string.food_draw), onDraw)
             GoldButton(
-                R.drawable.control_check, if (confirmed != 0) "Elegida" else "Elegir",
+                R.drawable.control_check, if (confirmed != 0) stringResource(R.string.card_chosen) else stringResource(R.string.choose),
                 onConfirm, Modifier.weight(1f), enabled = selected != 0 && confirmed != selected
             )
         }
@@ -144,7 +146,7 @@ fun CardViewer(food: Food) {
                 val viewport = with(pixels) { Offset(maxWidth.toPx(), maxHeight.toPx()) }
 
                 Image(
-                    image, "Carta de ${food.name}",
+                    image, stringResource(R.string.food_card, food.name),
                     Modifier.size(frameWidth, frameHeight).graphicsLayer {
                         scaleX = scale
                         scaleY = scale
@@ -181,7 +183,7 @@ fun CardViewer(food: Food) {
             Star(Modifier.size(9.dp))
             HorizontalDivider(Modifier.weight(1f), color = Rim)
         }
-        Control(R.drawable.control_expand, if (scale > 1f) "Restablecer tamaño" else "Ampliar carta", {
+        Control(R.drawable.control_expand, if (scale > 1f) stringResource(R.string.reset_zoom) else stringResource(R.string.zoom_card), {
             scale = if (scale > 1f) 1f else 2f
             shift = Offset.Zero
         })
@@ -192,6 +194,8 @@ fun CardViewer(food: Food) {
 fun ReactionsScreen() {
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     var instructionsOpen by rememberSaveable { mutableStateOf(false) }
+    val collapseState = stringResource(R.string.collapsed)
+    val expandState = stringResource(R.string.expanded)
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 24.dp),
@@ -202,16 +206,16 @@ fun ReactionsScreen() {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .clickable(role = Role.Button) { instructionsOpen = !instructionsOpen }
-                        .semantics { stateDescription = if (instructionsOpen) "Expandida" else "Plegada" }
+                        .semantics { stateDescription = if (instructionsOpen) expandState else collapseState }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Cómo aplicar las reacciones", Modifier.weight(1f))
+                    Text(stringResource(R.string.how_reactions), Modifier.weight(1f))
                     Glyph(R.drawable.control_chevron, Modifier.size(13.dp)
                         .rotate(if (instructionsOpen) 90f else 0f))
                 }
                 if (instructionsOpen) {
-                    Text(reactionInstructions, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                    Text(stringResource(R.string.reaction_instructions), Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                         style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -219,18 +223,20 @@ fun ReactionsScreen() {
         items(basicReactions, key = Reaction::name) { reaction ->
             val open = expanded == reaction.name
             val tint = reaction.elements.first().tint
+            val label = stringResource(reaction.nameRes)
+            val description = stringResource(reaction.effectRes)
             Column(Modifier.fillMaxWidth().framed(stroke = if (open) Lavender else Rim, radius = 14)) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 69.dp)
                         .clickable(role = Role.Button) { expanded = if (open) null else reaction.name }
-                        .semantics { stateDescription = if (open) "Expandida" else "Plegada" }
+                        .semantics { stateDescription = if (open) expandState else collapseState }
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Spacer(Modifier.width(2.dp).height(34.dp).background(tint, CircleShape))
                     Column(Modifier.weight(1f)) {
-                        Text(reaction.name, Modifier.semantics { heading() },
+                        Text(label, Modifier.semantics { heading() },
                             fontWeight = FontWeight.Bold, fontSize = 19.sp)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             for (element in reaction.elements) ElementChip(element)
@@ -249,13 +255,13 @@ fun ReactionsScreen() {
                         HorizontalDivider(color = Rim)
                         Spacer(Modifier.height(9.dp))
                         if (reaction.appliedTo.isNotEmpty()) {
-                            Text("Sobre " + reaction.appliedTo.joinToString(" / ") { it.label },
+                            Text(stringResource(R.string.damage_to, reaction.appliedTo.joinToString(" / ") { it.label }),
                                 color = Lavender, style = MaterialTheme.typography.labelMedium)
                             Spacer(Modifier.height(4.dp))
                         }
-                        val rule = remember(reaction.effect) {
+                        val rule = remember(description) {
                             buildAnnotatedString {
-                                reaction.effect.split('*').forEachIndexed { index, segment ->
+                                description.split('*').forEachIndexed { index, segment ->
                                     if (index % 2 == 0) append(segment)
                                     else withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(segment) }
                                 }

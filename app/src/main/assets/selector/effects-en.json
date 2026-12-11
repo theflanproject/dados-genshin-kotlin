@@ -1,0 +1,170 @@
+{
+  "332049": {
+    "note": "In the End Phase, insert a copy of Harvest Time in a random position in the physical deck.",
+    "steps": [
+      {}
+    ]
+  },
+  "332040": {
+    "note": "Mark every criterion that applies; more than one can match. Resolve the steps in that order.",
+    "steps": [
+      {
+        "label": "Location",
+        "condition": "Same element"
+      },
+      {
+        "label": "Item",
+        "condition": "Same weapon type"
+      },
+      {
+        "label": "Food",
+        "condition": "Same affiliation"
+      }
+    ]
+  },
+  "332045": {
+    "note": "The next card you play that was not in your starting deck costs 2 fewer dice.",
+    "steps": [
+      {}
+    ]
+  },
+  "321027": {
+    "note": "Resolve only when Spiritualism reaches 0. Remove the Augurs and place the chosen Support directly in your Support Zone.",
+    "steps": [
+      {}
+    ]
+  },
+  "322021": {
+    "note": "When you play a Food, Location, Companion, or Item other than Maime. Once per round; 3 Usages.",
+    "steps": [
+      {}
+    ]
+  },
+  "332029": {
+    "note": "First discard one of your own Supports. The next Support you play this round costs 1 fewer die.",
+    "steps": [
+      {}
+    ]
+  },
+  "332060": {
+    "note": "Then enhance the 2 cards with the highest current cost in your actual hand.",
+    "steps": [
+      {}
+    ]
+  },
+  "332061": {
+    "note": "Original cost 3, excluding Talents. If the Legion is enhanced, enhance the 3 cards with the highest current cost in your actual hand.",
+    "steps": [
+      {}
+    ]
+  },
+  "322027": {
+    "note": "Resolve only when the round effect applies. Add the generated Support to Hand; when played, resolve its own effect.",
+    "steps": [
+      {}
+    ]
+  },
+  "321029": {
+    "note": "This button resolves the effect on entry. The other effect acts on summons already in play.",
+    "steps": [
+      {}
+    ]
+  },
+  "322029": {
+    "note": "Resolve on entry and when triggered by one of your reactions.",
+    "steps": [
+      {}
+    ]
+  },
+  "111159": {
+    "note": "Resolve when either player triggers a Cryo reaction. Use only the four special dishes.",
+    "steps": [
+      {}
+    ]
+  },
+  "321040": {
+    "note": "Generate five Events and shuffle them into your physical deck. Do not add them to Hand.",
+    "steps": [
+      {}
+    ]
+  },
+  "321042": {
+    "note": "One on entry. During the End Phase, one per leftover die collected (0–2); each draw is independent.",
+    "steps": [
+      {}
+    ]
+  },
+  "301044": {
+    "note": "Insert the cards at random in the physical deck, then draw that same number from the deck. For every 4 experience, increase the number by 1, up to 5 total.",
+    "steps": [
+      {}
+    ]
+  },
+  "302212": {
+    "note": "Reset both players’ ability to use an Arcane Legend.",
+    "steps": [
+      {}
+    ]
+  },
+  "302210": {
+    "note": "At the end of each of the next 3 rounds. Tap once per resolution.",
+    "steps": [
+      {}
+    ]
+  },
+  "302213": {
+    "note": "Enter the open support slots (0–4) for each side. Draw separately for each side, without repeating a card on the same side. Place directly in both zones.",
+    "steps": [
+      {}
+    ]
+  },
+  "302211": {
+    "steps": [
+      {
+        "note": "Copy the top 3 cards of the opponent’s deck and add the copies to your actual hand. Do not remove them from their deck or draw from the catalog."
+      }
+    ]
+  },
+  "215161": {
+    "steps": [
+      {
+        "note": "If the opponent has as many cards in hand as you or more, pick up to 2 distinct positions at random in that hand and copy those cards without removing them. Once per round. Do not draw from the catalog."
+      }
+    ]
+  },
+  "332015": {
+    "note": "To prioritize a different summon, mark the Hilichurls you already have in play.",
+    "steps": [
+      {}
+    ]
+  },
+  "332016": {
+    "note": "Mark which ambush types are already active on the opponent’s field to prioritize a different one. These are statuses, not cards for the hand.",
+    "steps": [
+      {}
+    ]
+  },
+  "2201": {
+    "note": "Choose the skill: one Mimic for the first, two for the second. After each draw, update the types already in play to prioritize new ones.",
+    "steps": [
+      {}
+    ],
+    "title": "Oceanid · Mimics"
+  },
+  "1609": {
+    "note": "Use this flow without the Talent. With the Talent equipped, use Dyed in Five Colors.",
+    "steps": [
+      {}
+    ],
+    "title": "Chiori · Fluttering Sleeves"
+  },
+  "216091": {
+    "note": "Also summon Tamoto (116094) separately; it is not one of the options.",
+    "steps": [
+      {}
+    ]
+  },
+  "1315": {
+    "title": "Mavuika · Named Moment"
+  }
+}

@@ -1,5 +1,6 @@
 package com.flandemoras.dadosgenshin
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +31,8 @@ private const val PREVIEW_MS = 167L
 private const val CLEAR_MS = 333L
 private const val GAP = 14f
 private const val CONTROLS_HEIGHT = 52f
+private const val MOVE_CONTROL_INSET = 10f
+private const val MOVE_CONTROL_BAND = 68f
 
 internal data class PlacedDie(val die: Die, val center: Offset, val edge: Float) {
     val bounds get() = Rect(center.x - edge / 2, center.y - edge / 2,
@@ -107,6 +110,14 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
         }
     }
 
+    val changeFaceLabel = stringResource(R.string.dice_change_face)
+    val moveToReserveLabel = stringResource(R.string.dice_move_to_reserve)
+    val moveToBagLabel = stringResource(R.string.dice_move_to_bag)
+    val deleteDieLabel = stringResource(R.string.dice_delete_die)
+    val removeAllLabel = stringResource(R.string.dice_remove_all)
+    val removeLabel = stringResource(R.string.dice_remove)
+    val addLabel = stringResource(R.string.dice_add)
+    val rollLabel = stringResource(if (preview) R.string.dice_drop_to_delete else R.string.dice_roll_description)
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 22.dp).padding(top = 18.dp, bottom = 20.dp)) {
         val width = maxWidth.value
         val height = maxHeight.value
@@ -117,9 +128,9 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
         val sideBySide = height < 360f && width >= 450f
         val trayBottom = (controlsTop - GAP).coerceAtLeast(0f)
         val stackedHeight = (trayBottom - GAP).coerceAtLeast(0f)
-        val minimumTray = minOf(headerHeight + 60f, stackedHeight / 2)
-        val reserveGrid = Tray(Rect(0f, 0f, width, stackedHeight), Zone.KEEP, headerHeight)
-        val reserveHeight = (headerHeight + reserveGrid.heightFor(8))
+        val minimumTray = minOf(headerHeight + MOVE_CONTROL_BAND + 16f, stackedHeight / 2)
+        val reserveGrid = Tray(Rect(0f, 0f, width, stackedHeight), Zone.KEEP, maxOf(headerHeight, MOVE_CONTROL_BAND))
+        val reserveHeight = (maxOf(headerHeight, MOVE_CONTROL_BAND) + reserveGrid.heightFor(8))
             .coerceIn(minimumTray, stackedHeight - minimumTray)
         val rollHeight = (stackedHeight * .70f).coerceIn(minimumTray, stackedHeight - reserveHeight)
         val split = (width - GAP) * .62f
@@ -127,8 +138,8 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
             else Rect(0f, 0f, width, rollHeight)
         val keepArea = if (sideBySide) Rect(split + GAP, 0f, width, trayBottom)
             else Rect(0f, minOf(rollHeight + GAP, trayBottom), width, trayBottom)
-        val roll = Tray(rollArea, Zone.ROLL, headerHeight, bottomInset = 48f)
-        val keep = Tray(keepArea, Zone.KEEP, maxOf(headerHeight, 48f))
+        val roll = Tray(rollArea, Zone.ROLL, headerHeight, bottomInset = MOVE_CONTROL_BAND)
+        val keep = Tray(keepArea, Zone.KEEP, maxOf(headerHeight, MOVE_CONTROL_BAND))
         val trays = listOf(roll, keep)
         val rollButton = Rect(62f, controlsTop, width - 62f, controlsTop + CONTROLS_HEIGHT)
         val minus = Rect(0f, controlsTop, 52f, controlsTop + CONTROLS_HEIGHT)
@@ -221,23 +232,31 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
                 val brush = if (isRoll) Brush.radialGradient(
                     listOf(Color(0xff373c6d), Color(0xff252a53), Color(0xff1c2040))
                 ) else Panel
+                val trayLabel = stringResource(if (isRoll) R.string.zone_bag else R.string.zone_reserve)
                 Box(tray.area.asModifier().framed(brush, radius = 22)) {
                     if (isRoll) {
                         Box(Modifier.fillMaxSize().padding(5.dp)
                             .border(1.dp, Color(0xff454b77), RoundedCornerShape(18.dp)))
                     }
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 17.dp, end = if (isRoll) 17.dp else 61.dp, top = 10.dp, bottom = 10.dp),
+                        Modifier.fillMaxWidth().padding(start = 17.dp, end = if (isRoll) 17.dp else (MOVE_CONTROL_BAND + 5).dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Glyph(if (isRoll) R.drawable.control_dice else R.drawable.control_reserve,
                             Modifier.size(19.dp), if (isRoll) Lavender else Face.ANEMO.tint)
                         Spacer(Modifier.width(8.dp))
-                        Text(tray.zone.label, Modifier.weight(1f), fontSize = 18.sp)
+                        Text(trayLabel, Modifier.weight(1f), fontSize = 18.sp)
                         Text(active.size.toString(), Modifier.background(Color(0xff44496f), RoundedCornerShape(10.dp))
                             .padding(horizontal = 10.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
+                    val moveLabel = stringResource(
+                        if (isRoll) R.string.dice_move_all_to_reserve else R.string.dice_move_all_to_bag
+                    )
+                    Control(R.drawable.control_chevron, moveLabel, { moveAll(tray.zone) },
+                        Modifier.align(if (isRoll) Alignment.BottomEnd else Alignment.TopEnd)
+                            .padding(MOVE_CONTROL_INSET.dp),
+                        enabled = active.isNotEmpty(), rotation = if (isRoll) 90f else -90f)
                 }
                 Box(
                     tray.viewport.asModifier().clipToBounds().semantics {
@@ -258,49 +277,43 @@ fun DiceScreen(board: Board, onBoard: (Board) -> Unit, audio: DiceAudio) {
                         if (item.die.id == moving?.die?.id || !item.bounds.overlaps(tray.viewport)) continue
                         val die = item.die
                         DieImage(item, item.bounds.translate(-tray.viewport.topLeft).asModifier().semantics {
-                            contentDescription = "${die.zone.label}, ${die.face.label}"
+                            contentDescription = "$trayLabel, ${die.face.label}"
                             role = Role.Button
-                            onClick("Cambiar cara") { tap(die); true }
+                            onClick(changeFaceLabel) { tap(die); true }
                             customActions = listOf(
                                 CustomAccessibilityAction(
-                                    if (isRoll) "Mover a Reserva" else "Mover a Bolsa"
+                                    if (isRoll) moveToReserveLabel else moveToBagLabel
                                 ) { drop(die, if (isRoll) Zone.KEEP else Zone.ROLL); true },
-                                CustomAccessibilityAction("Borrar dado") { drop(die, null); true }
+                                CustomAccessibilityAction(deleteDieLabel) { drop(die, null); true }
                             )
                         })
                     }
                 }
             }
-            Control(R.drawable.control_chevron, "Mover todos los dados a Reserva",
-                { moveAll(Zone.ROLL) }, Modifier.offset((rollArea.right - 60f).dp, (rollArea.bottom - 48f).dp),
-                enabled = board.dice.any { it.zone == Zone.ROLL }, rotation = 90f)
-            Control(R.drawable.control_chevron, "Mover todos los dados a Bolsa",
-                { moveAll(Zone.KEEP) }, Modifier.offset((keepArea.right - 60f).dp, keepArea.top.dp),
-                enabled = board.dice.any { it.zone == Zone.KEEP }, rotation = -90f)
             Box(minus.asModifier().framed(stroke = if (clearing) Gold else Rim, radius = 13)
                 .semantics {
                     role = Role.Button
-                    contentDescription = "Quitar dado"
+                    contentDescription = removeLabel
                     onClick { remove(false); true }
-                    onLongClick("Borrar todos los dados") { remove(true); true }
+                    onLongClick(removeAllLabel) { remove(true); true }
                 }, contentAlignment = Alignment.Center) {
                 Glyph(if (clearing) R.drawable.control_close else R.drawable.control_minus)
             }
             Box(rollButton.asModifier().framed(Gilt, Gold, 13).semantics {
                 role = Role.Button
-                contentDescription = if (preview) "Soltar para borrar" else "Tirar dados"
+                contentDescription = rollLabel
                 onClick { rollDice(); true }
             }, contentAlignment = Alignment.Center) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(if (preview) R.drawable.control_close else R.drawable.control_roll,
                         Modifier.size(19.dp), Ink)
-                    Text(if (preview) "Borrar" else "Tirar", color = Ink,
+                    Text(if (preview) stringResource(R.string.dice_delete) else stringResource(R.string.dice_roll), color = Ink,
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
             }
             Box(plus.asModifier().framed(radius = 13).semantics {
                 role = Role.Button
-                contentDescription = "Añadir dado"
+                contentDescription = addLabel
                 onClick { add(); true }
             }, contentAlignment = Alignment.Center) { Glyph(R.drawable.control_plus) }
             moving?.let { DieImage(it, it.bounds.asModifier()) }

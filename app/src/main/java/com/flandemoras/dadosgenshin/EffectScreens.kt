@@ -1,5 +1,6 @@
 package com.flandemoras.dadosgenshin
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -55,8 +56,8 @@ internal fun EffectList(catalog: EffectCatalog, onEffect: (Int) -> Unit) {
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(vertical = 10.dp),
-            label = { Text("Buscar efecto") }, singleLine = true)
-        if (visible.isEmpty()) Text("Sin coincidencias", color = Muted)
+            label = { Text(stringResource(R.string.effect_search)) }, singleLine = true)
+        if (visible.isEmpty()) Text(stringResource(R.string.effect_no_matches), color = Muted)
         LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -78,13 +79,13 @@ private fun CardImage(path: String, description: String?, modifier: Modifier = M
 }
 
 @Composable
-private fun EffectTile(card: EffectCard, title: String = card.name, modifier: Modifier = Modifier,
+private fun EffectTile(card: EffectCard, title: String? = null, modifier: Modifier = Modifier,
                        selected: Boolean = false) {
     Column(modifier.clip(RoundedCornerShape(12.dp))
         .framed(if (selected) SolidColor(Color(0xff42446e)) else Panel, if (selected) Gold else Rim, 12)
         .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         CardImage(card.art, null, Modifier.fillMaxWidth().aspectRatio(.88f))
-        Text(title, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
+        Text(title ?: card.localizedName(stringResource(R.string.content_language)), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -93,6 +94,7 @@ internal fun EffectSetup(
     effect: CardEffect, catalog: EffectCatalog, inputs: EffectInputs, onInputs: (EffectInputs) -> Unit,
     onStart: () -> Unit, onClose: () -> Unit
 ) {
+    val locale = stringResource(R.string.content_language)
     val step = effect.steps.first()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -107,28 +109,28 @@ internal fun EffectSetup(
         }
         if (step.preferAbsent) {
             step.pool.forEach { id ->
-                EffectCheck(catalog.cards.getValue(id).name, id in inputs.present) {
+                EffectCheck(catalog.cards.getValue(id).localizedName(locale), id in inputs.present) {
                     onInputs(inputs.copy(present = inputs.present.toggle(id)))
                 }
             }
         }
         when (step.selector) {
             "supportSlots" -> {
-                NumberChoice("Huecos propios", inputs.primary, (0..4).map(Int::toString)) {
+                NumberChoice(stringResource(R.string.own_slots), inputs.primary, (0..4).map(Int::toString)) {
                     onInputs(inputs.copy(primary = it))
                 }
-                NumberChoice("Huecos del rival", inputs.rival, (0..4).map(Int::toString)) {
+                NumberChoice(stringResource(R.string.rival_slots), inputs.rival, (0..4).map(Int::toString)) {
                     onInputs(inputs.copy(rival = it))
                 }
             }
-            "fungusExperience" -> NumberChoice("Experiencia de aventura", inputs.primary,
+            "fungusExperience" -> NumberChoice(stringResource(R.string.adventure_experience), inputs.primary,
                 listOf("0–3", "4–7", "8–11", "12+")) { onInputs(inputs.copy(primary = it)) }
-            "collectibles" -> NumberChoice("Coleccionables", inputs.primary,
+            "collectibles" -> NumberChoice(stringResource(R.string.collectibles), inputs.primary,
                 listOf("0", "1", "2")) { onInputs(inputs.copy(primary = it)) }
-            "oceanidSkill" -> NumberChoice("Imitaciones de la habilidad", inputs.primary - 1,
+            "oceanidSkill" -> NumberChoice(stringResource(R.string.skill_mimics), inputs.primary - 1,
                 listOf("1", "2")) { onInputs(inputs.copy(primary = it + 1)) }
         }
-        GoldButton(R.drawable.control_check, "Resolver", onStart, Modifier.fillMaxWidth())
+        GoldButton(R.drawable.control_check, stringResource(R.string.resolve), onStart, Modifier.fillMaxWidth())
     }
 }
 
@@ -165,13 +167,14 @@ private fun NumberChoice(label: String, current: Int, values: List<String>, onCh
 private fun EffectHeading(title: String, onClose: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        Control(R.drawable.control_close, "Cerrar efecto", onClose)
+        Control(R.drawable.control_close, stringResource(R.string.close_effect), onClose)
     }
 }
 
 @Composable
 internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: EffectCatalog,
                               onToggle: (Int) -> Unit, onOpen: (Int) -> Unit, onConfirm: () -> Unit, onClose: () -> Unit) {
+    val locale = stringResource(R.string.content_language)
     val offer = run.current
     val choosing = offer != null && offer.take > 0
     val rows = when {
@@ -185,14 +188,14 @@ internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: Effec
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (choosing) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                    Text(listOfNotNull(offer.label, "Elige ${offer.take}", offer.destination.title).joinToString(" · "),
+                    Text(listOfNotNull(offer.label, stringResource(R.string.choose_count, offer.take), offer.destination.localizedTitle()).joinToString(" · "),
                         color = Gold)
                 }
             }
             rows.forEach { result ->
                 if (!choosing) {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                        Text(result.destination.title, color = Gold, modifier = Modifier.semantics { heading() })
+                        Text(result.destination.localizedTitle(), color = Gold, modifier = Modifier.semantics { heading() })
                     }
                 }
                 itemsIndexed(result.cards) { index, id ->
@@ -201,7 +204,7 @@ internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: Effec
                     EffectTile(card, modifier = if (choosing) {
                         Modifier.combinedClickable(
                             role = Role.RadioButton,
-                            onLongClickLabel = "Ver carta completa",
+                            onLongClickLabel = stringResource(R.string.view_full_card),
                             onLongClick = if (card.full != null) ({ onOpen(id) }) else null,
                             onClick = { onToggle(index) }
                         ).semantics { this.selected = selected }
@@ -210,7 +213,7 @@ internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: Effec
             }
             if (choosing && offer.additional.isNotEmpty()) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                    Text("Invoca también a ${offer.additional.joinToString { catalog.cards.getValue(it).name }}.")
+                    Text(stringResource(R.string.also_summons, offer.additional.joinToString { catalog.cards.getValue(it).localizedName(locale) }))
                 }
             }
             val notes = listOfNotNull(effect.note) + effect.steps.mapNotNull(EffectStep::note)
@@ -219,15 +222,15 @@ internal fun EffectResolution(effect: CardEffect, run: EffectRun, catalog: Effec
             }
             if (rows.isEmpty() && notes.isEmpty()) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                    Text("Este efecto no genera cartas con las condiciones marcadas.")
+                    Text(stringResource(R.string.effect_no_cards))
                 }
             }
         }
         val label = when {
-            choosing -> "Elegir"
-            run.complete -> "Listo"
-            rows.any { it.destination == Destination.HAND } -> "Añadir"
-            else -> "Listo"
+            choosing -> stringResource(R.string.choose)
+            run.complete -> stringResource(R.string.done)
+            rows.any { it.destination == Destination.HAND } -> stringResource(R.string.add)
+            else -> stringResource(R.string.done)
         }
         GoldButton(R.drawable.control_check, label, onConfirm, Modifier.fillMaxWidth(),
             enabled = !choosing || run.selected.size == offer.take)
@@ -249,6 +252,7 @@ private data class CardDrag(
 @Composable
 internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
                         onOpen: (Int) -> Unit, onDiscard: (HandCard) -> Boolean) {
+    val locale = stringResource(R.string.content_language)
     var target by remember { mutableStateOf(Rect.Zero) }
     var drag by remember { mutableStateOf<CardDrag?>(null) }
     var surfaceOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -268,12 +272,13 @@ internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (hand.isEmpty()) {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                        Text("Las cartas obtenidas con efectos aparecen aquí.", color = Muted)
+                        Text(stringResource(R.string.hand_empty), color = Muted)
                     }
                 }
                 items(hand, key = HandCard::instance) { item ->
                     val card = catalog.cards.getValue(item.card)
                     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                    val discardLabel = stringResource(R.string.discard_card, card.localizedName(locale))
                     // Keep the original item in the grid until a discard commits.
                     EffectTile(card, modifier = Modifier
                         .onGloballyPositioned { coordinates = it }
@@ -311,7 +316,7 @@ internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
                         }
                         .clickable(role = Role.Button) { onOpen(card.id) }
                         .semantics {
-                            customActions = listOf(CustomAccessibilityAction("Descartar ${card.name}") {
+                            customActions = listOf(CustomAccessibilityAction(discardLabel) {
                                 discard(item)
                             })
                         })
@@ -324,8 +329,8 @@ internal fun HandScreen(hand: List<HandCard>, catalog: EffectCatalog,
                     if (active) Gold else Color(0xffaa7489), 14)
                 .semantics(mergeDescendants = true) {}.padding(10.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Descarte", color = Cream, style = MaterialTheme.typography.titleMedium)
-                Text("Mantén pulsada una carta y arrástrala aquí.", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.discard_area), color = Cream, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.discard_instruction), style = MaterialTheme.typography.labelMedium)
             }
         }
         drag?.let { dragged ->
@@ -356,7 +361,7 @@ internal fun HandCardDialog(card: EffectCard, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
-                onClickLabel = "Cerrar carta", onClick = onClose),
+                onClickLabel = stringResource(R.string.close_card), onClick = onClose),
             contentAlignment = Alignment.Center) {
             val ratio = image.width.toFloat() / image.height
             val width = minOf(maxWidth - 48.dp, (maxHeight - 48.dp) * ratio, 460.dp).coerceAtLeast(1.dp)
@@ -373,7 +378,7 @@ internal fun HandCardDialog(card: EffectCard, onClose: () -> Unit) {
                         pan = Offset((pan.x + delta.x).coerceIn(-x, x), (pan.y + delta.y).coerceIn(-y, y))
                     }
                 }) {
-                Image(image, card.name, Modifier.fillMaxSize().graphicsLayer {
+                Image(image, card.localizedName(stringResource(R.string.content_language)), Modifier.fillMaxSize().graphicsLayer {
                     scaleX = scale
                     scaleY = scale
                     translationX = pan.x
@@ -383,3 +388,17 @@ internal fun HandCardDialog(card: EffectCard, onClose: () -> Unit) {
         }
     }
 }
+
+// The physical-card renders remain the original Spanish artwork; the catalog also has English names.
+private fun EffectCard.localizedName(language: String): String =
+    if (language == "es" || language == "pt") name else english.ifBlank { name }
+
+@Composable
+private fun Destination.localizedTitle(): String = stringResource(when (this) {
+    Destination.HAND -> R.string.section_hand
+    Destination.DECK -> R.string.destination_deck
+    Destination.SUPPORT -> R.string.destination_support
+    Destination.RIVAL_SUPPORT -> R.string.destination_rival_support
+    Destination.SUMMON -> R.string.destination_summons
+    Destination.ENEMY -> R.string.destination_enemy
+})
